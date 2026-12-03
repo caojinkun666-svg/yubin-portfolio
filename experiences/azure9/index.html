@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AZURE-9 驾驶舱 · 交互场景</title>
+<script type="importmap">{"imports":{"three":"../old-graffiti/vendor/three.module.js"}}</script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:rgba(23,66,88,.24) url("./cockpit-window.webp") center/cover no-repeat;height:100dvh;color:white;font:14px system-ui,sans-serif}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}nav{position:absolute;bottom:12px;left:12px;display:flex;align-items:center;gap:8px}button,output{color:white;background:#0b1027df;border:1px solid #ffffff65;border-radius:18px;padding:8px 12px}button{cursor:pointer}button:focus-visible{outline:2px solid #baff00}
+#film-dialog {position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:#080c12}
+#film-dialog video {display:block;width:100%;height:100%;object-fit:contain}
+#film-close {position:absolute;right:8px;top:8px}
+body.cabin-ready {background-image:none}
+#cabin-fullscreen {position:absolute;top:12px;right:12px}
+#console-links {
+  --hud-cut:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+  position:absolute;transform:translate(-50%,-25%);white-space:nowrap;
+  filter:drop-shadow(0 3px 6px #000c) drop-shadow(0 0 10px #21daff90);
+}
+#console-links[hidden] {display:none}
+#console-links summary, .console-menu {
+  position:relative; isolation:isolate; clip-path:var(--hud-cut);
+  min-height:48px; padding:10px 22px;
+  background:linear-gradient(120deg,#e9ffff 0 12%,#4de5ff 29%,#21aec9 65%,#bafff5 100%);
+  color:#f3feff; text-shadow:0 1px 2px #021825,0 0 10px #36d6ffb0;
+  font-size:clamp(14px,1.3vw,18px); font-weight:700;
+}
+#console-links summary::before, .console-menu::before {
+  content:'';position:absolute;inset:2px;z-index:-1;clip-path:var(--hud-cut);pointer-events:none;
+  background:
+    linear-gradient(90deg,#beffff 0 30px,transparent 30px) top left / 100% 3px no-repeat,
+    linear-gradient(270deg,#6bffe7 0 33px,transparent 33px) bottom right / 100% 3px no-repeat,
+    repeating-linear-gradient(0deg,transparent 0 4px,#49d8ff0e 4px 5px),
+    linear-gradient(122deg,#071f2aef,#062433dc 60%,#073947e8);
+}
+#console-links summary {display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;letter-spacing:.06em}
+#console-links summary::-webkit-details-marker {display:none}
+#console-links summary::after {
+  content:'';width:7px;height:7px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(-135deg);
+}
+#console-links[open] summary::after {transform:rotate(45deg)}
+.hud-label {display:grid;gap:2px}
+.hud-en {
+  color:#a1eaf4;font:600 8px/1.1 "Consolas","Courier New",monospace;
+  letter-spacing:.17em;
+  transform:translateY(2px);
+}
+.console-menu {
+  position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
+  width:max-content;min-width:175px;display:grid;gap:3px;padding:8px;
+}
+#console-links:not([open]) .console-menu {display:none}
+.console-menu :is(a,button) {
+  display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;
+  border:0;border-left:2px solid #5cdef584;border-radius:0;background:#0f40525c;color:inherit;
+  font:inherit;text-shadow:inherit;text-decoration:none;text-align:left;
+}
+.console-menu img {width:32px;height:24px;object-fit:contain}
+#console-links summary:hover::before, #console-links[open] summary::before {filter:brightness(1.35)}
+.console-menu :is(a,button):hover {background:#17738d88;border-left-color:#a5ffff}
+#console-links :is(summary,a,button):focus-visible {outline:2px solid #b8fcff;outline-offset:-4px}
+@media (max-width:560px) {
+  #console-links {left:50%!important;top:auto!important;bottom:54px;transform:translateX(-50%)}
+}
+</style>
+</head>
+<body>
+<details id="console-links" hidden>
+  <summary>
+    <span class="hud-label">驾驶舱菜单<small class="hud-en" aria-hidden="true">CONSOLE</small></span>
+  </summary>
+  <div class="console-menu">
+    <a id="space-link" href="../../index.html#home" target="_top">
+      <span class="hud-label"><span id="space-label">进入我的空间</span><small id="space-en" class="hud-en" aria-hidden="true">MY SPACE</small></span>
+    </a>
+    <button type="button" aria-label="木塔视频" aria-haspopup="dialog" data-film="./tower-film.mp4">
+      <span class="hud-label">木塔视频<small class="hud-en" aria-hidden="true">TOWER FILM</small></span>
+    </button>
+    <button type="button" aria-label="知识库" aria-haspopup="dialog" data-film="../../assets/knowledge-graph.mp4">
+      <img src="../../assets/knowledge-book.webp" alt="" width="32" height="24">
+      <span class="hud-label">知识库<small class="hud-en" aria-hidden="true">ARCHIVE</small></span>
+    </button>
+  </div>
+</details>
+<dialog id="film-dialog"><video controls playsinline preload="none"></video><button id="film-close" autofocus>关闭视频</button></dialog>
+<nav><button id="open">进入三维驾驶舱</button><output hidden aria-live="polite"></output><button id="reset" hidden>重置视角</button></nav>
+<button id="cabin-fullscreen" type="button" hidden>退出全屏</button>
+<script type="module">
+const open = document.querySelector('#open'), status = document.querySelector('output');
+const fullscreenButton = document.querySelector('#cabin-fullscreen');
+const spaceLink = document.querySelector('#space-link');
+const spaceLabel = document.querySelector('#space-label');
+const spaceEnglish = document.querySelector('#space-en');
+const stage = window.frameElement?.closest('.hero-flight-stage') ?? document.documentElement;
+const stageDocument = stage.ownerDocument;
+const expandedClass = 'cabin-expanded';
+
+function isExpanded() {
+  return stageDocument.fullscreenElement === stage || stage.classList.contains(expandedClass);
+}
+function syncCabinControls() {
+  fullscreenButton.textContent = stage.classList.contains('cabin-home') ? '返回作品集' : isExpanded() ? '退出全屏' : '全屏驾驶舱';
+  const inCabin = stageDocument === document || isExpanded();
+  spaceLabel.textContent = inCabin ? '进入我的空间' : '回到飞船';
+  spaceEnglish.textContent = inCabin ? 'MY SPACE' : 'BACK TO SHIP';
+}
+async function toggleFullscreen() {
+  if (stageDocument.fullscreenElement === stage) {
+    await stageDocument.exitFullscreen();
+  } else if (stage.classList.contains(expandedClass)) {
+    stage.classList.remove(expandedClass, 'cabin-home');
+  } else {
+    try {
+      await stage.requestFullscreen();
+    } catch {
+      stage.classList.add(expandedClass);
+    }
+  }
+  syncCabinControls();
+}
+stageDocument.addEventListener('fullscreenchange', syncCabinControls);
+fullscreenButton.addEventListener('click', toggleFullscreen);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && stage.classList.contains(expandedClass) &&
+      !document.querySelector('#film-dialog').open) toggleFullscreen();
+});
+
+spaceLink.addEventListener('click', async event => {
+    if (stageDocument === document || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const section = stageDocument.querySelector(spaceLink.hash);
+    if (!section) return;
+    event.preventDefault();
+    const menu = spaceLink.closest('details');
+    menu.open = false;
+    if (!isExpanded()) {
+      stage.classList.add(expandedClass, 'cabin-home');
+      syncCabinControls();
+      menu.querySelector('summary').focus({preventScroll:true});
+      return;
+    }
+    await toggleFullscreen();
+    const page = stageDocument.defaultView;
+    if (page.location.hash !== spaceLink.hash) page.history.pushState(null, '', spaceLink.hash);
+    const heading = section.querySelector('h1, h2');
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({preventScroll:true});
+    }
+    section.scrollIntoView({block:'start'});
+});
+
+const loadViewer = () => import('./viewer.js?v=hud-labels');
+function readyAfterIntro() {
+  if (stage.classList.contains('cabin-home')) {
+    void startCabin();
+  } else {
+    loadViewer().then(({ preload }) => preload()).catch(() => {});
+  }
+}
+if (stageDocument.body.classList.contains('intro-active')) {
+  const cover = new MutationObserver(() => {
+    if (stageDocument.body.classList.contains('intro-active')) return;
+    cover.disconnect();
+    readyAfterIntro();
+  });
+  cover.observe(stageDocument.body, {attributes:true, attributeFilter:['class']});
+} else {
+  readyAfterIntro();
+}
+
+async function startCabin() {
+  fullscreenButton.hidden = false;
+  syncCabinControls();
+  open.hidden = true;
+  status.hidden = false;
+  status.textContent = '正在载入驾驶舱…';
+  try {
+    const { start } = await loadViewer();
+    await start();
+    status.hidden = true;
+    document.querySelector('#reset').hidden = false;
+  } catch (error) {
+    console.error(error);
+    status.textContent = '三维场景载入失败';
+    open.textContent = '重试';
+    open.hidden = false;
+  }
+}
+open.onclick = () => {
+  if (!isExpanded()) void toggleFullscreen();
+  void startCabin();
+};
+</script></body></html>
