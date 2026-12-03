@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <!-- 响应式视口：保证手机端正确缩放 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="张裕斌个人主页 — 城市更新与公共艺术方向作品集">
+  <title>张裕斌 · 城市更新 × 公共艺术</title>
+  <link rel="stylesheet" href="css/style.css?v=cabin-fullscreen">
+  <link rel="stylesheet" href="css/entrance.css?v=clear-background">
+  <style id="cc-inline-css">
+/* ============================================================
+   circular-carousel.css — 原生圆形轮播（插画叙事专用）
+   对应 React 版 props：preset=cylinder / intro=rise /
+   cardWidth / aspectRatio / speed / captions
+   ============================================================ */
+
+  /* 命中穿透修复：环形 stage 上移后空白区不拦截上方标签栏点击 */
+  .cc-stage { pointer-events: none !important; }
+  .cc-slot  { pointer-events: auto !important; }
+
+.cc-root {
+  position: relative;
+  width: 100%;
+  display: none;
+  margin-top: 4px;
+}
+.cc-root.show { display: block; }
+
+.cc-shell {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  perspective: 1400px;
+  -webkit-perspective: 1400px;
+  overflow: visible;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.cc-shell.dragging { cursor: grabbing; }
+
+.cc-stage {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.cc-slot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--cc-cw, 220px);
+  margin-left: calc(var(--cc-cw, 220px) / -2);
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  /* 不用 backface-visibility:hidden，侧面卡片仍可见，靠 JS 按朝向渐隐 */
+}
+
+.cc-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--cc-ar, 1 / 1);
+  border-radius: 28px;
+  overflow: hidden;
+  border: 1px solid rgba(184, 245, 61, 0.28);
+  background: var(--bg-soft);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  /* 卡片整体增大 1.1 倍；悬停时进一步放大并增强显示 */
+  transform: scale(1.1);
+  transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease, filter 0.28s ease;
+}
+.cc-card:hover {
+  transform: scale(1.24);
+  border-color: rgba(184, 245, 61, 0.95);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), 0 0 28px rgba(184, 245, 61, 0.35);
+  filter: brightness(1.08) saturate(1.06);
+  z-index: 20;
+}
+/* 入场：整个圆柱舞台升起淡入（逐卡片动画会与 3D 朝向渐隐冲突，故改为容器级） */
+.cc-stage {
+  opacity: 1;
+  transform-origin: center center;
+}
+
+.cc-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+  transition: transform 0.28s ease;
+}
+.cc-card:hover img { transform: scale(1.05); }
+
+.cc-cap {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 28px 14px 12px;
+  background: linear-gradient(180deg, transparent, rgba(8, 8, 13, 0.88) 62%);
+  color: #fff;
+  text-align: center;
+}
+.cc-cap .cc-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cc-cap .cc-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cc-root.no-captions .cc-cap { display: none; }
+
+.cc-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgba(19, 19, 28, 0.85);
+  color: var(--text);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.cc-nav:hover { background: var(--accent); color: #0b0b10; border-color: transparent; }
+.cc-prev { left: 8px; }
+.cc-next { right: 8px; }
+
+.cc-controls {
+  display: none; /* 已隐藏：暂停按钮 + 拖拽提示文字 */
+}
+.cc-toggle {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.cc-toggle:hover { color: var(--text); border-color: var(--text-dim); }
+.cc-hint { font-size: 12px; color: var(--text-dim); }
+
+@media (max-width: 720px) {
+  .cc-shell { height: 300px; }
+  .cc-nav { width: 38px; height: 38px; font-size: 18px; }
+  .cc-prev { left: 2px; }
+  .cc-next { right: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-root.intro-done .cc-card { animation: none; opacity: 1; transform: none; }
+}
+
+  
+
+/* v5.1 新增：logo 四色方块 + 空间重构占位 */
+.logo-mark{align-self:center;flex-shrink:0}
+.nav-logo{gap:8px}
+.nav-logo small{font-size:13px;letter-spacing:.06em;color:var(--text-dim)}
+.coming-soon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:360px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(135deg,rgba(143,123,255,.07),rgba(184,245,61,.04));text-align:center;padding:40px 20px}
+.coming-soon-mark{font-size:44px;line-height:1;background:var(--gradient);-webkit-background-clip:text;background-clip:text;color:transparent}
+.coming-soon-text{font-size:clamp(28px,4vw,46px);font-weight:700;letter-spacing:.2em;color:var(--text)}
+.coming-soon-sub{font-size:12px;letter-spacing:.36em;color:var(--text-dim)}
+
+/* ===== holo-card.css（全息镭射卡面）===== */
+/* ============================================================
+   holo-card.css — 全息镭射卡面（原生移植版）
+   与 React 版 HoloCard.css 等价，容器为灯箱 .lb-card
+   ============================================================ */
+.lb-card.holo-card {
+  --hc-radius: 14px;
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  perspective: 1100px;
+  transform-style: preserve-3d;
+}
+.holo-card__rotor {
+  position: relative;   /* 随底图撑开容器，避免塌陷 */
+  transform-style: preserve-3d;
+  will-change: transform;
+  z-index: 1;
+}
+.holo-card__face {
+  position: relative;   /* 承载底图，撑开尺寸 */
+  border-radius: var(--hc-radius);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/* 底图：撑开容器尺寸，WebGL canvas 与之等大叠加 */
+.holo-card__face > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--hc-radius);
+  position: relative;
+  z-index: 0;
+}
+.holo-card__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  z-index: 1;
+  pointer-events: none;
+}
+.lb-card.holo-card[data-holo-ready] .holo-card__canvas { opacity: 1; }
+/* 降级：WebGL 不可用，canvas 隐藏，保留原镀闪 */
+.lb-card.holo-fallback { perspective: none; }
+.lb-card.holo-fallback .holo-card__canvas { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-card.holo-card .holo-card__rotor { transform: none !important; }
+}
+
+/* ===== 灯箱：无卡纸外框（卡片直接显示在纯黑背景 / 保留圆角卡边+银边）===== */
+.lightbox { background:#000 !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; padding:20px !important; overflow:auto !important; }
+.lb-card.holo-card, .lb-card {
+  --hc-radius: 14px;
+  width: min(550px, 46vw) !important;
+  height: auto !important;
+  max-width: 46vw !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;                   /* 去掉卡纸衬边 */
+  flex-shrink: 0 !important;
+  border-radius: var(--hc-radius) !important;  /* 卡边圆角 */
+  background: transparent !important;      /* 去掉深色卡纸底 */
+  box-shadow: none !important;             /* 去掉外阴影 */
+  -webkit-mask-image: none !important; mask-image: none !important;
+  display: block !important;
+  overflow: visible !important;            /* 全息卡旋转时不裁切，始终完全显示 */
+  border: 0 !important;
+  outline: 0 !important;
+}
+.holo-card__rotor { width:100% !important; }
+.holo-card__face { width:100% !important; border-radius:var(--hc-radius) !important; overflow:hidden !important; }
+.lightbox img, .holo-card__face > img {
+  display:block !important; width:100% !important; height:auto !important;
+  max-width:100% !important; max-height:none !important;
+  object-fit:contain !important; border-radius:var(--hc-radius) !important;
+}
+.lb-card::after, .lb-card::before { display:none !important; }
+.lightbox-caption { position:static !important; max-width:min(550px,46vw) !important; width:100% !important; margin:18px 0 0 !important; padding:0 !important; background:none !important; }
+.lightbox-caption h4, .lightbox-caption p, .lightbox-count { color:#e8e8ee !important; }
+.lb-btn, .lb-close { opacity:.28; transition:opacity .2s ease; }
+.lb-btn:hover, .lb-close:hover { opacity:1; }
+
+</style>
+  <link rel="stylesheet" href="css/research-glass.css?v=violet-optical-1">
+  <link rel="stylesheet" href="css/material-buttons.css?v=scene-films">
+<link rel="stylesheet" href="css/lotus-detail.css?v=6">  <link rel="stylesheet" href="css/architecture-accordion.css?v=era-switch">
+  <link rel="stylesheet" href="css/knowledge-book.css?v=line-book">
+</head>
+<body>
+  <script>document.body.classList.add('intro-active');</script>
+  <section class="galaxy-intro" id="galaxy-intro" aria-label="作品集入口">
+    <video class="galaxy-background-video" autoplay muted loop playsinline preload="metadata" poster="assets/cosmic-still-clear.webp" aria-hidden="true" tabindex="-1"><source src="assets/cosmic-loop-clear.mp4" type="video/mp4"><source src="assets/cosmic-loop-web.mp4" type="video/mp4"></video>
+    <canvas aria-hidden="true"></canvas>
+    <canvas class="galaxy-cursor-layer" aria-hidden="true"></canvas>
+    <div class="galaxy-content">
+      <p class="galaxy-eyebrow">YUBIN.Z / CREATIVE UNIVERSE</p>
+      <h2 class="galaxy-title reference-title" aria-label="遨游星海，遇见城市">
+        <span class="title-glass-transmission" aria-hidden="true"></span>
+        <svg viewBox="0 0 1792 896" role="img" aria-label="遨游星海，遇见城市">
+          <defs>
+            <linearGradient id="goldSweep"><stop stop-color="white" stop-opacity="0"/><stop offset=".44" stop-color="white" stop-opacity="0"/><stop offset=".5" stop-color="white"/><stop offset=".56" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+            <mask id="goldEdgeSweep" maskUnits="userSpaceOnUse" x="0" y="0" width="1792" height="896"><rect x="-1792" width="3584" height="896" fill="url(#goldSweep)"><animate attributeName="x" from="-2700" to="900" dur="7s" repeatCount="indefinite"/></rect></mask>
+            <filter id="goldEdge" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+              <feComponentTransfer in="SourceAlpha" result="alpha"><feFuncA type="discrete" tableValues="0 0 0 1"/></feComponentTransfer>
+              <feMorphology in="alpha" operator="dilate" radius=".7" result="outer"/><feComposite in="outer" in2="alpha" operator="out" result="edge"/>
+              <feFlood flood-color="#ffe4a1"/><feComposite in2="edge" operator="in"/>
+            </filter>
+          </defs>
+          <defs>
+            <filter id="title-pointer-lens" filterUnits="userSpaceOnUse" x="-80" y="-80" width="1952" height="1056" color-interpolation-filters="sRGB">
+              <feFlood flood-color="#808080" result="neutral"/>
+              <feImage class="title-lens-map" preserveAspectRatio="none" result="lensMap"/>
+              <feComposite in="lensMap" in2="neutral" operator="over" result="displacement"/>
+              <feDisplacementMap class="title-lens-displacement" in="SourceGraphic" in2="displacement" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+            </filter>
+          </defs>
+          <g class="title-lens-art">
+          <image class="cyan-ink" href="assets/title-cyan-crystal-v6.png" width="1792" height="896"/>
+          <image class="meteor-gold-layer" href="assets/title-gold-crystal-v6.png" width="1792" height="896"/>
+          <image class="title-gold-rim" href="assets/title-calligraphy.png" width="1792" height="896" filter="url(#goldEdge)" opacity=".08"/>
+          <g class="title-gold-flow" mask="url(#goldEdgeSweep)"><image href="assets/title-calligraphy.png" width="1792" height="896" filter="url(#goldEdge)"/></g>
+          </g>
+        </svg>
+      </h2>
+      <p class="galaxy-subtitle">城市更新 · 公共艺术 · 数字造境</p>
+      <button class="galaxy-enter" type="button">开启探索 ↗</button>
+    </div>
+    <p class="galaxy-footer">点击任意处方可进入</p>
+  </section>
+  <noscript><style>.galaxy-intro { display:none; }</style></noscript>
+
+  <!-- 流星粒子背景画布（特效逻辑见 js/meteor.js，z-index: -1 垫底） -->
+  <canvas id="meteor-canvas" aria-hidden="true"></canvas>
+
+  <!-- ==================== 统一导航栏 ====================
+       菜单项由 js/data.js 中的 NAV_LINKS 配置，自动渲染 -->
+  <header class="nav" id="nav">
+    <div class="nav-inner">
+      <a class="nav-logo" href="?cover=1" title="回到封面" aria-label="张裕斌 · 回到封面">
+        <svg class="logo-mark" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7M5 9v12h5v-6h4v6h5V9"/></svg>张裕斌<small>· 城市更新 × 公共艺术</small>
+      </a>
+      <nav>
+        <ul class="nav-links" id="nav-links"></ul>
+      </nav>
+      <!-- 移动端汉堡按钮 -->
+      <button class="nav-toggle" id="nav-toggle" aria-label="打开菜单">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 首页 Hero ==================== -->
+  <section class="hero" id="home">
+    <div class="hero-background" aria-hidden="true">
+      <video id="hero-background-video" muted loop playsinline preload="none" tabindex="-1"
+        data-src="assets/hero-galaxy-web.mp4"></video>
+    </div>
+    <div class="wrap">
+      <div class="hero-kicker">Urban Renewal × Public Art</div>
+      <h1 id="hero-title"></h1>
+      <p class="hero-sub" id="hero-sub"></p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#gallery">进入作品展陈 ↓</a>
+        <a class="btn" href="#contact">与我联系</a>
+      </div>
+      <div class="hero-meta">
+        <div><b id="works-count">29</b>展出作品</div>
+        <div class="research-tier" id="research-tier">
+          <button class="research-tier-btn" id="research-tier-btn" type="button" aria-expanded="false" aria-controls="research-tier-panel">
+            <b>3</b><span>研究方向</span><i class="rt-caret" aria-hidden="true"></i>
+          </button>
+          <div class="research-tier-panel" id="research-tier-panel" role="region" aria-label="研究方向"></div>
+        </div>
+        <div><b id="hero-location">中国 · 天津</b>所在地</div>
+      </div>
+    </div>
+    <button class="graph-book" type="button" aria-label="知识库，播放关系图谱视频" aria-haspopup="dialog" aria-controls="graph-film" title="播放关系图谱视频">
+      <svg class="graph-book-icon" viewBox="0 0 64 48" aria-hidden="true" focusable="false"
+           fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M32 11C25 6 17 5 8 7v31c9-2 17-1 24 4 7-5 15-6 24-4V7c-9-2-17-1-24 4v31"/>
+        <path d="M15 16c4-.5 8 0 11 1.5m-11 6c4-.5 8 0 11 1.5m12-7.5c3-1.5 7-2 11-1.5m-11 9c3-1.5 7-2 11-1.5"/>
+      </svg>
+      <span class="graph-book-label">知识库</span>
+    </button>
+    <dialog id="graph-film" aria-label="关系图谱视频">
+      <button type="button" class="graph-close" aria-label="关闭视频">×</button>
+      <video controls controlslist="nodownload" playsinline preload="auto" src="assets/knowledge-graph.mp4" aria-label="关系图谱视频"></video>
+    </dialog>
+    <div class="hero-flight-stage">
+    <div class="hero-moon" aria-hidden="true">
+      <video class="hero-earth-flow" muted loop playsinline preload="none" tabindex="-1"
+        data-src="assets/hero-earth-flow.mp4"></video>
+      <svg class="hero-moon-rim" data-rim-version="21" viewBox="0 0 1254 1254" aria-hidden="true" focusable="false">
+        <defs><mask id="moonFigureOcclusion" maskUnits="userSpaceOnUse" x="0" y="0" width="1254" height="1254"><rect width="1254" height="1254" fill="white"/><path d="M614.35 769.18 L560.00 252.03 L562.25 251.80 L564.51 251.57 L566.77 251.36 L569.03 251.16 L571.29 250.97 L573.55 250.78 L575.81 250.61 L578.08 250.45 L580.34 250.29 L582.60 250.15 L584.87 250.02 L587.14 249.89 L589.40 249.78 L591.67 249.67 L593.93 249.58 L596.20 249.50 L598.47 249.42 L600.74 249.36 L603.01 249.30 L605.27 249.26 L607.54 249.22 L609.81 249.20 L612.08 249.18 L614.35 249.18 L616.62 249.18 L618.89 249.20 L621.16 249.22 L623.43 249.26 L625.69 249.30 L627.96 249.36 L630.23 249.42 L632.50 249.50 L634.77 249.58 L637.03 249.67 L639.30 249.78 L641.56 249.89 L643.83 250.02 L646.10 250.15 L648.36 250.29 L650.62 250.45 L652.89 250.61 L655.15 250.78 L657.41 250.97 L659.67 251.16 L661.93 251.36 L664.19 251.57 L666.45 251.80 L668.70 252.03 L670.96 252.27 L673.22 252.52 L675.47 252.78 L677.72 253.06 L679.97 253.34 L682.22 253.63 L684.47 253.93 L686.72 254.24 L688.97 254.56 L691.21 254.89 L693.45 255.23 L695.70 255.58 L697.94 255.94 L700.17 256.31 L702.41 256.69 L704.65 257.08 L706.88 257.48 L709.11 257.89 L711.34 258.31 L713.57 258.73 L715.80 259.17 L718.02 259.62 L720.24 260.08 L722.46 260.54 L724.68 261.02 L726.90 261.51 L729.11 262.00 L731.32 262.51 L733.53 263.02 L735.74 263.55 L737.95 264.08 L740.15 264.63 L742.35 265.18 L744.55 265.74 L746.74 266.32 L748.94 266.90 L751.13 267.49 L753.31 268.09 L755.50 268.70 L757.68 269.32 L759.86 269.95 L762.04 270.59 L764.21 271.24 L766.38 271.90 L768.55 272.57 L770.72 273.25 L772.88 273.93 L775.04 274.63 L777.20 275.34 L779.35 276.05 L781.50 276.78 L783.65 277.51 L785.79 278.25 L787.93 279.01 L790.07 279.77 L792.20 280.54 L794.33 281.32 L796.46 282.11 L798.58 282.91 L800.70 283.72 L802.82 284.54 L804.93 285.36 L807.04 286.20 L809.15 287.04 L811.25 287.90 L813.35 288.76 L815.44 289.64 L817.53 290.52 L819.62 291.41 L821.70 292.31 L823.78 293.22 L825.85 294.14 L827.92 295.06 L829.99 296.00 L832.05 296.95 L834.11 297.90 L836.17 298.86 L838.22 299.84 L840.26 300.82 L842.30 301.81 L844.34 302.81 L846.37 303.81 L848.40 304.83 L850.43 305.86 L852.44 306.89 L854.46 307.93 L856.47 308.99 L858.48 310.05 L860.48 311.12 L862.47 312.20 L864.46 313.28 L866.45 314.38 Z" fill="black"/></mask><linearGradient id="moonLongTail" gradientUnits="userSpaceOnUse" x1="381.70" y1="366.22" x2="1079.65" y2="769.18"><stop stop-color="#c18b35" stop-opacity="0"/><stop offset=".14" stop-color="#d3a44e" stop-opacity=".22"/><stop offset=".45" stop-color="#edc570" stop-opacity=".52"/><stop offset=".78" stop-color="#ffe2a4" stop-opacity=".88"/><stop offset="1" stop-color="#fff4d3"/></linearGradient><radialGradient id="moonHeadGlow"><stop stop-color="#fff8dc" stop-opacity=".95"/><stop offset=".25" stop-color="#ffe29a" stop-opacity=".8"/><stop offset=".55" stop-color="#f5c35d" stop-opacity=".3"/><stop offset="1" stop-color="#e8ad43" stop-opacity="0"/></radialGradient></defs>
+        <g class="moon-rim-depth" mask="url(#moonFigureOcclusion)">
+        <circle cx="614.35" cy="769.18" r="465.3" fill="none" stroke="#dfbd75" stroke-width=".55" vector-effect="non-scaling-stroke" opacity=".12"/>
+        <g class="moon-rim-orbit" transform="rotate(126 614.35 769.18)">
+          <animateTransform attributeName="transform" type="rotate" from="126 614.35 769.18" to="486 614.35 769.18" dur="16s" repeatCount="indefinite" calcMode="linear"/>
+          <path d="M381.70 366.22 A465.3 465.3 0 0 1 1079.65 769.18" fill="none" stroke="url(#moonLongTail)" stroke-width="9" vector-effect="non-scaling-stroke" stroke-linecap="round" opacity=".23"/>
+          <path d="M381.70 366.22 A465.3 465.3 0 0 1 1079.65 769.18" fill="none" stroke="url(#moonLongTail)" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+          <path d="M1073.92 696.39 A465.3 465.3 0 0 1 1079.65 769.18" fill="none" stroke="#fff4d3" stroke-width="1.2" vector-effect="non-scaling-stroke" stroke-linecap="round" opacity=".8"/>
+          <path d="M219.75 1015.75 A465.3 465.3 0 0 1 149.05 769.18" fill="none" stroke="#efbc65" stroke-width="3.4" vector-effect="non-scaling-stroke" stroke-linecap="round" opacity="0.07"/>
+          <path d="M219.75 1015.75 A465.3 465.3 0 0 1 149.05 769.18" fill="none" stroke="#dfb564" stroke-width="0.95" vector-effect="non-scaling-stroke" stroke-linecap="round" opacity="0.23"/>
+          <path d="M157.60 857.96 A465.3 465.3 0 0 1 149.05 769.18" fill="none" stroke="#ffe6b5" stroke-width="1.15" vector-effect="non-scaling-stroke" stroke-linecap="round" opacity="0.66"/>
+          <g class="moon-rim-head">
+            <circle cx="1079.65" cy="769.18" r="24" fill="url(#moonHeadGlow)"/>
+            <circle cx="1079.65" cy="769.18" r="7.5" fill="#ffe5a5"/>
+            <circle cx="1079.65" cy="769.18" r="3.6" fill="#fffbed"/>
+          </g>
+        </g>
+        </g>
+      </svg>
+
+<svg data-motion-version="17" class="hero-ribbon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254">
+  <defs>
+    <linearGradient id="silk" x1="748" y1="155" x2="1010" y2="260" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#44444c"/>
+      <stop offset=".32" stop-color="#a2a2ab"/>
+      <stop offset=".68" stop-color="#71717b"/>
+      <stop offset="1" stop-color="#ababB4"/>
+    </linearGradient>
+
+    <linearGradient id="goldBand" x1="0" y1="0" x2="240" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d6a043" stop-opacity="0"/><stop offset=".28" stop-color="#e6b953" stop-opacity="0"/>
+      <stop offset=".42" stop-color="#f7d275" stop-opacity=".85"/><stop offset=".50" stop-color="#fff5cf"/>
+      <stop offset=".58" stop-color="#f9d77b" stop-opacity=".92"/><stop offset=".72" stop-color="#dfad49" stop-opacity="0"/>
+      <stop offset="1" stop-color="#d6a043" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="goldFlash" width="240" height="1254" patternUnits="userSpaceOnUse" patternTransform="translate(0 0)">
+      <rect width="240" height="1254" fill="url(#goldBand)"/>
+      <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="240 0" dur="4.3s" repeatCount="indefinite" calcMode="linear"/>
+    </pattern>
+    <filter id="goldBloom" x="-10%" y="-15%" width="120%" height="130%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="glow"/>
+      <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <path id="ribbon1" d="M749 155 C752.39 156.79 762.92 161.82 769.35 165.75 C775.79 169.69 781.57 174.11 787.62 178.61 C793.66 183.11 799.67 188.2 805.62 192.76 C811.58 197.32 817.5 202.13 823.35 205.97 C829.2 209.8 834.99 213.36 840.72 215.8 C846.45 218.24 852.06 219.9 857.74 220.58 C863.42 221.25 869.03 220.89 874.79 219.85 C880.56 218.82 886.4 216.63 892.34 214.37 C898.27 212.11 904.29 208.85 910.38 206.28 C916.47 203.72 922.63 200.66 928.85 198.97 C935.08 197.29 941.43 195.84 947.73 196.16 C954.03 196.48 960.41 197.9 966.63 200.89 C972.85 203.88 978.97 208.46 985.04 214.11 C991.12 219.77 997.09 227.1 1003.07 234.82 C1009.05 242.53 1014.99 251.69 1020.9 260.42 C1026.8 269.16 1035.56 282.76 1038.49 287.22L1037.51 287.91 C1034.42 283.55 1025.12 270.27 1018.98 261.72 C1012.84 253.18 1006.75 244.16 1000.68 236.66 C994.61 229.17 988.55 222.1 982.58 216.76 C976.61 211.43 970.69 207.31 964.87 204.65 C959.05 201.99 953.39 200.95 947.65 200.82 C941.9 200.69 936.21 202.11 930.4 203.86 C924.58 205.61 918.7 208.66 912.75 211.33 C906.79 214 900.77 217.43 894.66 219.9 C888.55 222.37 882.36 224.89 876.08 226.14 C869.81 227.38 863.38 227.97 857.01 227.35 C850.65 226.73 844.22 224.94 837.91 222.43 C831.6 219.92 825.35 216.17 819.15 212.28 C812.96 208.38 806.84 203.54 800.75 199.04 C794.67 194.54 788.63 189.58 782.63 185.26 C776.64 180.93 770.38 176.64 764.77 173.1 C759.16 169.55 751.63 165.52 749 164 Z">
+      <animate attributeName="d" dur="6.4s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.0625;0.125;0.1875;0.25;0.3125;0.375;0.4375;0.5;0.5625;0.625;0.6875;0.75;0.8125;0.875;0.9375;1" values="M749 155 C752.39 156.79 762.92 161.82 769.35 165.75 C775.79 169.69 781.57 174.11 787.62 178.61 C793.66 183.11 799.67 188.2 805.62 192.76 C811.58 197.32 817.5 202.13 823.35 205.97 C829.2 209.8 834.99 213.36 840.72 215.8 C846.45 218.24 852.06 219.9 857.74 220.58 C863.42 221.25 869.03 220.89 874.79 219.85 C880.56 218.82 886.4 216.63 892.34 214.37 C898.27 212.11 904.29 208.85 910.38 206.28 C916.47 203.72 922.63 200.66 928.85 198.97 C935.08 197.29 941.43 195.84 947.73 196.16 C954.03 196.48 960.41 197.9 966.63 200.89 C972.85 203.88 978.97 208.46 985.04 214.11 C991.12 219.77 997.09 227.1 1003.07 234.82 C1009.05 242.53 1014.99 251.69 1020.9 260.42 C1026.8 269.16 1035.56 282.76 1038.49 287.22L1037.51 287.91 C1034.42 283.55 1025.12 270.27 1018.98 261.72 C1012.84 253.18 1006.75 244.16 1000.68 236.66 C994.61 229.17 988.55 222.1 982.58 216.76 C976.61 211.43 970.69 207.31 964.87 204.65 C959.05 201.99 953.39 200.95 947.65 200.82 C941.9 200.69 936.21 202.11 930.4 203.86 C924.58 205.61 918.7 208.66 912.75 211.33 C906.79 214 900.77 217.43 894.66 219.9 C888.55 222.37 882.36 224.89 876.08 226.14 C869.81 227.38 863.38 227.97 857.01 227.35 C850.65 226.73 844.22 224.94 837.91 222.43 C831.6 219.92 825.35 216.17 819.15 212.28 C812.96 208.38 806.84 203.54 800.75 199.04 C794.67 194.54 788.63 189.58 782.63 185.26 C776.64 180.93 770.38 176.64 764.77 173.1 C759.16 169.55 751.63 165.52 749 164 Z;
+M749 155 C752.36 156.57 762.72 160.87 769.15 164.41 C775.57 167.95 781.44 171.9 787.53 176.24 C793.63 180.59 799.69 185.64 805.7 190.5 C811.71 195.36 817.69 200.75 823.61 205.41 C829.54 210.07 835.43 214.82 841.24 218.46 C847.05 222.1 852.79 225.27 858.48 227.25 C864.18 229.24 869.74 230.3 875.42 230.36 C881.11 230.43 886.77 229.35 892.58 227.65 C898.39 225.96 904.31 223.04 910.28 220.21 C916.25 217.37 922.31 213.57 928.43 210.65 C934.54 207.72 940.72 204.42 946.96 202.64 C953.19 200.86 959.56 199.5 965.84 199.97 C972.12 200.43 978.46 202.16 984.64 205.43 C990.82 208.7 996.9 213.65 1002.93 219.59 C1008.97 225.53 1014.94 233.16 1020.86 241.07 C1026.79 248.99 1035.56 262.75 1038.5 267.08L1037.5 267.76 C1034.42 263.54 1025.13 250.14 1019.01 242.47 C1012.9 234.8 1006.82 227.38 1000.82 221.74 C994.81 216.11 988.84 211.58 982.98 208.65 C977.12 205.71 971.42 204.39 965.66 204.12 C959.9 203.86 954.22 205.22 948.42 207.06 C942.61 208.9 936.75 212.16 930.82 215.18 C924.89 218.19 918.91 222.12 912.85 225.15 C906.78 228.18 900.65 231.43 894.42 233.37 C888.19 235.3 881.81 236.72 875.45 236.78 C869.09 236.83 862.61 235.73 856.27 233.69 C849.92 231.66 843.62 228.27 837.39 224.55 C831.16 220.82 825.01 215.98 818.89 211.33 C812.77 206.68 806.7 201.37 800.68 196.65 C794.65 191.93 788.67 187.12 782.72 183.01 C776.77 178.9 770.6 175.16 764.98 172 C759.36 168.83 751.66 165.33 749 164 Z;
+M749 155 C752.31 156.34 762.49 159.99 768.88 163.05 C775.27 166.1 781.22 169.39 787.35 173.35 C793.49 177.31 799.61 181.97 805.67 186.81 C811.74 191.65 817.76 197.21 823.75 202.39 C829.73 207.57 835.68 213.19 841.58 217.9 C847.47 222.61 853.33 227.24 859.11 230.64 C864.89 234.03 870.57 236.76 876.24 238.27 C881.91 239.78 887.46 240.23 893.16 239.68 C898.86 239.14 904.6 237.34 910.46 235.01 C916.31 232.69 922.29 229.09 928.3 225.74 C934.31 222.39 940.39 218.14 946.53 214.93 C952.66 211.71 958.85 208.26 965.09 206.46 C971.33 204.66 977.7 203.45 983.95 204.1 C990.2 204.75 996.48 206.81 1002.62 210.35 C1008.76 213.9 1014.79 219.17 1020.77 225.37 C1026.75 231.56 1035.53 243.84 1038.48 247.53L1037.52 248.25 C1034.45 244.71 1025.17 232.86 1019.11 226.99 C1013.04 221.11 1007.04 216.19 1001.13 212.98 C995.23 209.77 989.46 208.14 983.68 207.71 C977.89 207.28 972.21 208.53 966.41 210.4 C960.6 212.28 954.76 215.67 948.85 218.96 C942.94 222.25 936.98 226.6 930.95 230.13 C924.92 233.65 918.85 237.54 912.67 240.13 C906.48 242.72 900.18 244.92 893.84 245.65 C887.5 246.37 881 246 874.63 244.48 C868.27 242.96 861.9 240 855.64 236.5 C849.38 233 843.19 228.23 837.05 223.49 C830.9 218.76 824.81 213.17 818.75 208.09 C812.7 203.01 806.68 197.63 800.7 193.01 C794.73 188.39 788.81 184.04 782.9 180.35 C776.99 176.67 770.89 173.63 765.24 170.9 C759.59 168.17 751.71 165.15 749 164 Z;
+M749 155 C752.27 156.15 762.25 159.31 768.59 161.87 C774.94 164.43 780.92 166.97 787.08 170.37 C793.24 173.76 799.42 177.75 805.53 182.25 C811.65 186.75 817.73 192.05 823.76 197.37 C829.8 202.69 835.8 208.72 841.76 214.18 C847.72 219.64 853.66 225.44 859.52 230.14 C865.39 234.84 871.22 239.3 876.97 242.41 C882.71 245.52 888.34 247.78 894 248.79 C899.67 249.81 905.22 249.64 910.96 248.5 C916.69 247.36 922.51 244.85 928.42 241.93 C934.32 239.02 940.34 234.8 946.38 231.01 C952.42 227.21 958.52 222.6 964.67 219.18 C970.81 215.76 977.02 212.25 983.25 210.49 C989.48 208.73 995.83 207.75 1002.04 208.61 C1008.26 209.48 1014.48 211.86 1020.54 215.68 C1026.61 219.5 1035.45 228.9 1038.44 231.55L1037.56 232.37 C1034.53 229.92 1025.31 221.12 1019.33 217.66 C1013.35 214.2 1007.53 212.23 1001.71 211.61 C995.88 210.99 990.19 212.08 984.37 213.93 C978.56 215.78 972.73 219.24 966.83 222.73 C960.93 226.22 955 230.9 949 234.86 C943 238.81 936.97 243.27 930.83 246.45 C924.69 249.63 918.47 252.56 912.17 253.94 C905.86 255.32 899.38 255.69 893 254.71 C886.62 253.73 880.2 251.26 873.91 248.04 C867.61 244.83 861.4 240.19 855.23 235.43 C849.05 230.66 842.95 224.85 836.86 219.46 C830.78 214.06 824.74 208.17 818.74 203.04 C812.73 197.91 806.77 192.89 800.84 188.67 C794.91 184.44 789.05 180.81 783.17 177.69 C777.28 174.58 771.23 172.25 765.53 169.97 C759.84 167.69 751.76 164.99 749 164 Z;
+M749 155 C752.22 156.01 762.04 158.94 768.33 161.07 C774.62 163.2 780.58 165.03 786.73 167.77 C792.89 170.51 799.12 173.63 805.28 177.53 C811.44 181.42 817.58 186.07 823.67 191.12 C829.76 196.18 835.81 202.09 841.82 207.87 C847.83 213.65 853.81 220.1 859.75 225.79 C865.69 231.48 871.6 237.39 877.45 242.03 C883.29 246.68 889.09 250.9 894.81 253.69 C900.53 256.47 906.11 258.25 911.78 258.77 C917.45 259.28 923.05 258.5 928.83 256.78 C934.61 255.05 940.5 251.86 946.45 248.4 C952.4 244.95 958.45 240.2 964.51 236.04 C970.58 231.88 976.7 227.01 982.85 223.47 C989 219.92 995.22 216.45 1001.43 214.79 C1007.64 213.14 1013.96 212.42 1020.11 213.54 C1026.26 214.67 1035.29 220.21 1038.33 221.54L1037.67 222.55 C1034.69 221.43 1025.65 216.65 1019.76 215.84 C1013.87 215.03 1008.15 215.9 1002.32 217.68 C996.49 219.46 990.67 222.91 984.78 226.53 C978.89 230.14 972.96 235.08 966.99 239.38 C961.01 243.69 955.02 248.64 948.92 252.35 C942.83 256.06 936.68 259.65 930.42 261.65 C924.16 263.64 917.72 264.75 911.35 264.32 C904.97 263.9 898.51 261.97 892.19 259.08 C885.87 256.2 879.62 251.77 873.43 247.03 C867.23 242.3 861.1 236.34 855 230.68 C848.9 225.01 842.83 218.66 836.81 213.04 C830.78 207.42 824.78 201.75 818.83 196.95 C812.88 192.16 806.98 187.87 801.1 184.28 C795.21 180.69 789.4 177.91 783.52 175.42 C777.63 172.93 771.54 171.25 765.79 169.34 C760.04 167.44 751.8 164.89 749 164 Z;
+M749 155 C752.19 155.96 761.93 158.93 768.16 160.75 C774.39 162.58 780.24 163.85 786.36 165.96 C792.49 168.06 798.73 170.25 804.91 173.36 C811.09 176.46 817.31 180.16 823.45 184.59 C829.59 189.02 835.7 194.33 841.76 199.94 C847.83 205.56 853.85 212.06 859.84 218.26 C865.83 224.46 871.79 231.27 877.71 237.14 C883.63 243.02 889.53 248.96 895.36 253.5 C901.18 258.05 906.94 261.97 912.65 264.41 C918.35 266.85 923.9 268.13 929.59 268.15 C935.28 268.16 940.95 266.77 946.78 264.48 C952.6 262.2 958.56 258.38 964.55 254.45 C970.54 250.52 976.61 245.33 982.69 240.89 C988.78 236.46 994.91 231.41 1001.06 227.84 C1007.22 224.26 1013.45 220.89 1019.62 219.43 C1025.8 217.97 1035.03 219.13 1038.11 219.07L1037.89 220.25 C1034.95 220.48 1026.12 219.97 1020.25 221.66 C1014.39 223.35 1008.57 226.71 1002.69 230.38 C996.8 234.06 990.89 239.16 984.93 243.73 C978.97 248.31 973.01 253.67 966.95 257.84 C960.89 262.02 954.81 266.2 948.6 268.77 C942.38 271.34 936.01 273.14 929.66 273.27 C923.31 273.4 916.81 272.05 910.48 269.54 C904.14 267.03 897.86 262.86 891.64 258.22 C885.42 253.57 879.29 247.54 873.16 241.67 C867.04 235.79 860.96 229.04 854.91 222.97 C848.86 216.89 842.84 210.59 836.86 205.22 C830.89 199.85 824.95 194.88 819.05 190.76 C813.15 186.64 807.33 183.33 801.47 180.52 C795.61 177.7 789.8 175.78 783.89 173.88 C777.97 171.98 771.78 170.77 765.97 169.12 C760.15 167.48 751.83 164.85 749 164 Z;
+M749 155 C752.18 155.99 761.93 159.26 768.1 160.96 C774.28 162.66 779.99 163.63 786.04 165.2 C792.1 166.78 798.28 168.14 804.46 170.4 C810.63 172.66 816.9 175.24 823.08 178.77 C829.27 182.3 835.46 186.61 841.58 191.6 C847.7 196.58 853.77 202.55 859.81 208.7 C865.85 214.85 871.85 221.9 877.82 228.48 C883.8 235.05 889.75 242.17 895.65 248.16 C901.56 254.16 907.45 260.07 913.25 264.47 C919.06 268.86 924.79 272.45 930.48 274.52 C936.18 276.59 941.73 277.37 947.45 276.89 C953.16 276.41 958.92 274.41 964.8 271.61 C970.68 268.81 976.68 264.43 982.7 260.09 C988.72 255.76 994.82 250.23 1000.92 245.6 C1007.02 240.98 1013.16 235.86 1019.32 232.36 C1025.47 228.86 1034.76 225.88 1037.85 224.59L1038.15 225.75 C1035.21 227.18 1026.44 230.63 1020.56 234.32 C1014.67 238.02 1008.77 243.17 1002.83 247.94 C996.89 252.71 990.94 258.39 984.92 262.95 C978.9 267.51 972.87 272.21 966.7 275.3 C960.54 278.4 954.25 280.85 947.93 281.52 C941.61 282.19 935.11 281.45 928.77 279.35 C922.42 277.24 916.11 273.4 909.87 268.9 C903.64 264.4 897.49 258.37 891.35 252.35 C885.21 246.32 879.12 239.24 873.05 232.76 C866.98 226.28 860.94 219.39 854.94 213.46 C848.94 207.53 842.97 201.87 837.05 197.19 C831.13 192.51 825.27 188.61 819.42 185.4 C813.56 182.19 807.79 179.94 801.92 177.92 C796.05 175.91 790.19 174.73 784.21 173.3 C778.22 171.87 771.89 170.91 766.02 169.36 C760.15 167.81 751.84 164.89 749 164 Z;
+M749 155 C752.2 156.11 762.04 159.88 768.19 161.65 C774.33 163.42 779.88 164.37 785.85 165.61 C791.82 166.85 797.89 167.62 804.01 169.11 C810.13 170.61 816.38 172.07 822.58 174.57 C828.79 177.07 835.06 180.09 841.24 184.09 C847.42 188.09 853.57 193.02 859.67 198.57 C865.76 204.12 871.8 210.72 877.82 217.37 C883.84 224.03 889.82 231.58 895.78 238.48 C901.74 245.38 907.68 252.72 913.57 258.78 C919.46 264.85 925.34 270.66 931.13 274.86 C936.92 279.05 942.62 282.28 948.32 283.96 C954.03 285.64 959.6 285.93 965.36 284.97 C971.12 284 976.96 281.42 982.89 278.15 C988.81 274.89 994.86 270.02 1000.91 265.37 C1006.96 260.72 1013.06 254.94 1019.19 250.24 C1025.32 245.55 1034.6 239.39 1037.69 237.22L1038.31 238.24 C1035.38 240.54 1026.59 247.11 1020.68 252.02 C1014.77 256.93 1008.83 262.82 1002.84 267.7 C996.85 272.57 990.85 277.7 984.74 281.26 C978.62 284.82 972.42 287.85 966.14 289.05 C959.86 290.24 953.39 290.11 947.05 288.44 C940.71 286.76 934.37 283.3 928.12 279 C921.87 274.71 915.7 268.75 909.55 262.64 C903.4 256.54 897.3 249.2 891.22 242.37 C885.13 235.54 879.07 228.12 873.05 221.66 C867.03 215.2 861.03 208.86 855.08 203.61 C849.14 198.37 843.25 193.84 837.39 190.18 C831.53 186.52 825.75 183.88 819.92 181.66 C814.08 179.45 808.29 178.2 802.37 176.89 C796.45 175.57 790.47 174.93 784.4 173.79 C778.33 172.64 771.84 171.64 765.94 170.01 C760.04 168.38 751.82 165 749 164 Z;
+M749 155 C752.23 156.29 762.25 160.72 768.38 162.74 C774.52 164.75 779.94 165.94 785.82 167.1 C791.7 168.26 797.63 168.76 803.66 169.69 C809.7 170.61 815.84 171.18 822.02 172.67 C828.2 174.16 834.49 175.81 840.72 178.6 C846.94 181.39 853.19 184.91 859.36 189.39 C865.53 193.88 871.64 199.43 877.71 205.52 C883.78 211.61 889.8 218.83 895.8 225.94 C901.8 233.06 907.77 241.04 913.72 248.21 C919.66 255.37 925.59 262.87 931.47 268.94 C937.36 275 943.22 280.66 949 284.62 C954.79 288.58 960.46 291.41 966.18 292.7 C971.9 293.99 977.52 293.78 983.33 292.35 C989.14 290.92 995.07 287.8 1001.04 284.13 C1007.01 280.46 1013.08 275.19 1019.18 270.33 C1025.27 265.47 1034.54 257.53 1037.61 254.97L1038.39 255.89 C1035.44 258.59 1026.64 266.96 1020.7 272.08 C1014.75 277.21 1008.78 282.68 1002.71 286.64 C996.64 290.6 990.52 294.15 984.29 295.84 C978.06 297.52 971.64 297.99 965.32 296.76 C959 295.53 952.63 292.51 946.37 288.46 C940.12 284.42 933.94 278.6 927.78 272.48 C921.61 266.36 915.5 258.86 909.41 251.74 C903.31 244.63 897.24 236.74 891.2 229.79 C885.16 222.84 879.13 215.86 873.16 210.05 C867.2 204.24 861.27 199.07 855.39 194.93 C849.51 190.79 843.73 187.7 837.91 185.23 C832.09 182.76 826.35 181.37 820.48 180.09 C814.61 178.81 808.72 178.37 802.71 177.57 C796.7 176.77 790.59 176.38 784.43 175.28 C778.26 174.18 771.65 172.86 765.74 170.98 C759.84 169.1 751.79 165.16 749 164 Z;
+M749 155 C752.28 156.51 762.49 161.65 768.65 164.05 C774.81 166.46 780.16 168.11 785.97 169.43 C791.78 170.76 797.58 171.34 803.5 172 C809.43 172.65 815.44 172.69 821.53 173.35 C827.62 174.02 833.85 174.47 840.07 176.01 C846.29 177.55 852.62 179.46 858.85 182.58 C865.08 185.7 871.3 189.73 877.45 194.71 C883.59 199.69 889.67 205.86 895.72 212.47 C901.77 219.08 907.77 226.85 913.75 234.38 C919.74 241.9 925.69 250.25 931.63 257.62 C937.56 264.98 943.49 272.55 949.36 278.56 C955.23 284.58 961.08 290.01 966.86 293.7 C972.65 297.39 978.31 299.81 984.06 300.7 C989.81 301.59 995.51 300.89 1001.37 299.03 C1007.24 297.18 1013.22 293.56 1019.26 289.57 C1025.3 285.59 1034.54 277.54 1037.6 275.13L1038.4 276.03 C1035.44 278.6 1026.62 287.14 1020.62 291.45 C1014.61 295.76 1008.55 299.74 1002.38 301.88 C996.2 304.02 989.86 305.06 983.57 304.28 C977.28 303.5 970.9 300.96 964.64 297.21 C958.38 293.46 952.18 287.87 946.02 281.8 C939.85 275.73 933.73 268.14 927.62 260.81 C921.51 253.48 915.43 245.21 909.37 237.83 C903.32 230.44 897.27 222.87 891.28 216.51 C885.29 210.16 879.33 204.34 873.43 199.71 C867.53 195.08 861.71 191.5 855.9 188.72 C850.09 185.95 844.38 184.35 838.56 183.05 C832.73 181.75 826.92 181.43 820.97 180.91 C815.02 180.39 808.99 180.47 802.87 179.91 C796.76 179.36 790.51 178.87 784.28 177.56 C778.05 176.26 771.35 174.36 765.47 172.1 C759.59 169.84 751.75 165.35 749 164 Z;
+M749 155 C752.32 156.73 762.73 162.53 768.94 165.41 C775.15 168.29 780.49 170.57 786.26 172.28 C792.03 173.99 797.74 174.97 803.56 175.67 C809.39 176.37 815.25 176.3 821.23 176.47 C827.22 176.65 833.3 176.28 839.45 176.74 C845.6 177.2 851.89 177.59 858.14 179.24 C864.4 180.88 870.74 183.11 876.96 186.59 C883.19 190.06 889.37 194.62 895.49 200.09 C901.62 205.56 907.66 212.32 913.69 219.41 C919.72 226.5 925.7 234.78 931.67 242.65 C937.65 250.53 943.6 259.16 949.52 266.65 C955.45 274.15 961.36 281.71 967.23 287.61 C973.09 293.51 978.93 298.67 984.72 302.06 C990.51 305.45 996.18 307.46 1001.97 307.95 C1007.77 308.45 1013.54 307.26 1019.49 305.04 C1025.43 302.82 1034.61 296.37 1037.64 294.63L1038.36 295.58 C1035.37 297.52 1026.48 304.61 1020.39 307.17 C1014.29 309.74 1008.03 311.3 1001.78 310.97 C995.53 310.63 989.16 308.6 982.91 305.19 C976.66 301.78 970.45 296.47 964.27 290.53 C958.1 284.58 951.97 276.99 945.85 269.52 C939.74 262.06 933.65 253.48 927.58 245.73 C921.51 237.98 915.45 229.87 909.43 223.01 C903.42 216.15 897.43 209.71 891.51 204.58 C885.59 199.45 879.73 195.34 873.91 192.23 C868.1 189.11 862.4 187.26 856.61 185.87 C850.82 184.49 845.07 184.24 839.18 183.93 C833.29 183.63 827.33 184.11 821.27 184.05 C815.2 183.99 809.02 184.21 802.81 183.58 C796.6 182.95 790.26 182 783.99 180.27 C777.72 178.54 771.02 175.92 765.18 173.21 C759.35 170.5 751.7 165.53 749 164 Z;
+M749 155 C752.37 156.93 762.93 163.22 769.2 166.6 C775.47 169.97 780.85 172.96 786.62 175.22 C792.39 177.48 798.07 179.1 803.83 180.15 C809.59 181.2 815.33 181.43 821.19 181.51 C827.06 181.59 832.99 180.89 839.02 180.62 C845.06 180.36 851.21 179.63 857.41 179.93 C863.62 180.24 869.96 180.66 876.24 182.45 C882.51 184.24 888.84 186.83 895.06 190.68 C901.27 194.53 907.41 199.62 913.51 205.56 C919.6 211.51 925.62 218.81 931.63 226.34 C937.64 233.87 943.61 242.58 949.57 250.74 C955.53 258.89 961.47 267.72 967.39 275.27 C973.31 282.82 979.22 290.29 985.08 296.03 C990.94 301.76 996.76 306.6 1002.57 309.67 C1008.38 312.74 1014.07 314.32 1019.93 314.45 C1025.79 314.59 1034.77 311.16 1037.74 310.5L1038.26 311.58 C1035.21 312.45 1026.13 316.65 1019.95 316.77 C1013.77 316.9 1007.42 315.38 1001.18 312.35 C994.95 309.33 988.73 304.37 982.55 298.61 C976.37 292.85 970.23 285.34 964.11 277.82 C957.98 270.29 951.88 261.51 945.8 253.46 C939.72 245.42 933.65 236.84 927.62 229.53 C921.59 222.21 915.56 215.18 909.62 209.56 C903.67 203.94 897.77 199.3 891.94 195.81 C886.12 192.33 880.41 190.17 874.64 188.66 C868.87 187.15 863.18 186.89 857.34 186.75 C851.5 186.6 845.61 187.41 839.6 187.8 C833.6 188.19 827.48 189.05 821.31 189.08 C815.13 189.11 808.82 189.01 802.54 187.99 C796.26 186.97 789.9 185.28 783.63 182.97 C777.36 180.66 770.7 177.29 764.93 174.13 C759.16 170.96 751.65 165.69 749 164 Z;
+M749 155 C752.4 157.07 763.06 163.62 769.39 167.43 C775.72 171.23 781.17 174.92 786.98 177.82 C792.79 180.71 798.51 183.16 804.25 184.8 C809.99 186.44 815.64 187.31 821.41 187.68 C827.18 188.04 832.97 187.53 838.88 187 C844.79 186.47 850.79 185.18 856.88 184.52 C862.97 183.86 869.18 182.84 875.42 183.04 C881.66 183.24 888.05 183.75 894.33 185.73 C900.62 187.71 906.93 190.69 913.12 194.92 C919.31 199.16 925.41 204.76 931.48 211.15 C937.56 217.54 943.55 225.35 949.55 233.25 C955.54 241.16 961.5 250.23 967.45 258.59 C973.4 266.95 979.33 275.89 985.24 283.42 C991.15 290.96 997.05 298.27 1002.91 303.79 C1008.77 309.31 1014.57 313.77 1020.41 316.53 C1026.26 319.3 1035.03 319.72 1037.96 320.36L1038.04 321.55 C1034.95 321.07 1025.66 321.24 1019.46 318.65 C1013.26 316.05 1007.02 311.49 1000.84 305.99 C994.66 300.49 988.52 293.15 982.39 285.65 C976.25 278.15 970.14 269.25 964.05 260.99 C957.96 252.72 951.88 243.77 945.83 236.05 C939.78 228.34 933.74 220.76 927.77 214.68 C921.8 208.59 915.86 203.41 910.01 199.55 C904.16 195.68 898.43 193.18 892.67 191.5 C886.91 189.82 881.25 189.49 875.46 189.45 C869.66 189.42 863.83 190.48 857.87 191.26 C851.92 192.04 845.88 193.48 839.75 194.15 C833.62 194.81 827.36 195.53 821.09 195.25 C814.82 194.96 808.43 194.12 802.13 192.46 C795.82 190.79 789.5 188.2 783.27 185.24 C777.04 182.29 770.45 178.27 764.74 174.72 C759.03 171.18 751.62 165.79 749 164 Z;
+M749 155 C752.42 157.13 763.12 163.66 769.5 167.77 C775.88 171.88 781.41 176.13 787.28 179.66 C793.15 183.19 798.95 186.52 804.71 188.93 C810.47 191.33 816.13 193.09 821.85 194.08 C827.57 195.07 833.23 195.18 839.02 194.86 C844.82 194.54 850.67 193.29 856.64 192.19 C862.6 191.08 868.65 189.24 874.79 188.24 C880.93 187.23 887.19 185.99 893.46 186.14 C899.73 186.29 906.15 186.96 912.43 189.16 C918.71 191.36 924.98 194.74 931.15 199.36 C937.32 203.97 943.38 210.06 949.43 216.86 C955.48 223.66 961.46 231.91 967.43 240.14 C973.41 248.36 979.36 257.7 985.3 266.19 C991.24 274.68 997.16 283.63 1003.06 291.08 C1008.96 298.53 1014.85 305.58 1020.71 310.87 C1026.57 316.15 1035.3 320.8 1038.22 322.78L1037.78 323.9 C1034.68 322.02 1025.35 317.76 1019.17 312.6 C1012.98 307.44 1006.83 300.34 1000.69 292.95 C994.55 285.56 988.43 276.65 982.33 268.25 C976.22 259.85 970.13 250.62 964.07 242.57 C958 234.52 951.94 226.46 945.95 219.95 C939.95 213.43 933.97 207.72 928.1 203.47 C922.22 199.23 916.46 196.34 910.7 194.45 C904.94 192.57 899.31 192.13 893.54 192.14 C887.77 192.15 881.99 193.4 876.09 194.52 C870.18 195.63 864.19 197.58 858.11 198.84 C852.03 200.09 845.84 201.58 839.6 202.04 C833.36 202.49 826.98 202.53 820.65 201.57 C814.33 200.6 807.94 198.73 801.66 196.26 C795.38 193.79 789.14 190.31 782.97 186.75 C776.79 183.2 770.28 178.71 764.62 174.92 C758.96 171.12 751.6 165.82 749 164 Z;
+M749 155 C752.42 157.1 763.12 163.33 769.54 167.57 C775.95 171.82 781.56 176.41 787.49 180.46 C793.42 184.52 799.31 188.68 805.12 191.9 C810.94 195.13 816.68 197.95 822.4 199.81 C828.12 201.66 833.73 202.72 839.45 203.04 C845.17 203.36 850.87 202.69 856.71 201.7 C862.54 200.71 868.47 198.75 874.48 197.1 C880.48 195.46 886.59 193.13 892.76 191.84 C898.94 190.54 905.24 189.15 911.53 189.31 C917.82 189.47 924.25 190.34 930.52 192.79 C936.79 195.24 943.01 199.03 949.15 204.01 C955.29 209 961.32 215.55 967.34 222.71 C973.37 229.87 979.33 238.51 985.29 246.97 C991.26 255.44 997.19 264.96 1003.12 273.5 C1009.04 282.03 1014.96 290.9 1020.84 298.21 C1026.72 305.52 1035.46 314.18 1038.38 317.37L1037.62 318.29 C1034.52 315.19 1025.2 306.85 1019.04 299.67 C1012.87 292.49 1006.75 283.65 1000.63 275.21 C994.52 266.77 988.41 257.35 982.33 249.04 C976.25 240.74 970.18 232.28 964.16 225.38 C958.14 218.48 952.13 212.27 946.23 207.64 C940.32 203.01 934.51 199.72 928.73 197.6 C922.96 195.47 917.34 194.88 911.59 194.88 C905.84 194.89 900.1 196.26 894.24 197.65 C888.37 199.04 882.43 201.43 876.4 203.22 C870.37 205.01 864.25 207.21 858.04 208.38 C851.84 209.55 845.5 210.46 839.18 210.24 C832.85 210.01 826.42 208.92 820.1 207.02 C813.78 205.13 807.47 202.13 801.25 198.84 C795.03 195.55 788.87 191.31 782.76 187.29 C776.65 183.26 770.22 178.56 764.59 174.67 C758.96 170.79 751.6 165.78 749 164 Z;
+M749 155 C752.41 156.98 763.05 162.68 769.49 166.86 C775.92 171.05 781.61 175.7 787.6 180.09 C793.59 184.49 799.54 189.27 805.43 193.25 C811.32 197.24 817.16 201.13 822.93 203.99 C828.71 206.84 834.38 209.1 840.07 210.37 C845.76 211.65 851.35 212 857.09 211.64 C862.82 211.28 868.59 209.85 874.48 208.2 C880.36 206.56 886.34 203.92 892.39 201.79 C898.44 199.65 904.58 196.92 910.78 195.39 C916.99 193.87 923.32 192.42 929.62 192.63 C935.92 192.85 942.34 193.97 948.58 196.69 C954.83 199.4 961.01 203.59 967.11 208.93 C973.22 214.26 979.22 221.23 985.22 228.69 C991.23 236.16 997.18 245.11 1003.12 253.74 C1009.06 262.37 1015 271.96 1020.89 280.49 C1026.78 289.01 1035.53 300.82 1038.46 304.89L1037.54 305.66 C1034.45 301.68 1025.14 290.18 1018.98 281.81 C1012.83 273.44 1006.73 263.92 1000.63 255.44 C994.53 246.97 988.44 238.18 982.4 230.95 C976.36 223.72 970.32 217.06 964.39 212.06 C958.45 207.07 952.58 203.36 946.79 200.98 C941 198.6 935.37 197.8 929.63 197.76 C923.88 197.72 918.18 199.14 912.34 200.74 C906.5 202.35 900.6 205.1 894.61 207.36 C888.62 209.63 882.56 212.48 876.4 214.32 C870.24 216.17 863.97 217.91 857.66 218.43 C851.35 218.94 844.91 218.69 838.56 217.41 C832.21 216.14 825.83 213.71 819.57 210.78 C813.3 207.84 807.09 203.81 800.94 199.81 C794.79 195.81 788.7 191.05 782.65 186.76 C776.6 182.46 770.25 177.83 764.64 174.04 C759.03 170.24 751.61 165.67 749 164 Z;
+M749 155 C752.39 156.79 762.92 161.82 769.35 165.75 C775.79 169.69 781.57 174.11 787.62 178.61 C793.66 183.11 799.67 188.2 805.62 192.76 C811.58 197.32 817.5 202.13 823.35 205.97 C829.2 209.8 834.99 213.36 840.72 215.8 C846.45 218.24 852.06 219.9 857.74 220.58 C863.42 221.25 869.03 220.89 874.79 219.85 C880.56 218.82 886.4 216.63 892.34 214.37 C898.27 212.11 904.29 208.85 910.38 206.28 C916.47 203.72 922.63 200.66 928.85 198.97 C935.08 197.29 941.43 195.84 947.73 196.16 C954.03 196.48 960.41 197.9 966.63 200.89 C972.85 203.88 978.97 208.46 985.04 214.11 C991.12 219.77 997.09 227.1 1003.07 234.82 C1009.05 242.53 1014.99 251.69 1020.9 260.42 C1026.8 269.16 1035.56 282.76 1038.49 287.22L1037.51 287.91 C1034.42 283.55 1025.12 270.27 1018.98 261.72 C1012.84 253.18 1006.75 244.16 1000.68 236.66 C994.61 229.17 988.55 222.1 982.58 216.76 C976.61 211.43 970.69 207.31 964.87 204.65 C959.05 201.99 953.39 200.95 947.65 200.82 C941.9 200.69 936.21 202.11 930.4 203.86 C924.58 205.61 918.7 208.66 912.75 211.33 C906.79 214 900.77 217.43 894.66 219.9 C888.55 222.37 882.36 224.89 876.08 226.14 C869.81 227.38 863.38 227.97 857.01 227.35 C850.65 226.73 844.22 224.94 837.91 222.43 C831.6 219.92 825.35 216.17 819.15 212.28 C812.96 208.38 806.84 203.54 800.75 199.04 C794.67 194.54 788.63 189.58 782.63 185.26 C776.64 180.93 770.38 176.64 764.77 173.1 C759.16 169.55 751.63 165.52 749 164 Z"/>
+    </path>
+    <path id="ribbon2" d="M750 158 C768 191 777 228 794 264 C815 304 846 343 889 370 L885 373 C840 346 809 308 788 270 C770 233 764 198 746 165 Z">
+      <animate attributeName="d" dur="5.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.25;.5;.75;1" keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1;.4 0 .6 1" values="M750 158 C768 191 777 228 794 264 C815 304 846 343 889 370 L885 373 C840 346 809 308 788 270 C770 233 764 198 746 165 Z;
+M750 158 C771.5 187.5 780.5 221 808 250 C832.5 286.5 867 329 917 352.5 L913 359 C861 335.5 826.5 290.5 802 256 C773.5 229.5 767.5 194.5 746 165 Z;
+M750 158 C764.5 198 770 242 780 278 C797.5 321.5 828.5 364 871.5 391 L867.5 394 C822.5 370.5 791.5 325.5 774 284 C763 250.5 760.5 205 746 165 Z;
+M750 158 C768 194.5 784 235 804.5 267.5 C829 311 856.5 353.5 906.5 380.5 L902.5 387 C850.5 360 823 315 798.5 273.5 C777 243.5 764 201.5 746 165 Z;
+M750 158 C768 191 777 228 794 264 C815 304 846 343 889 370 L885 373 C840 346 809 308 788 270 C770 233 764 198 746 165 Z"/>
+    </path>
+  </defs>
+  <style>
+ .hero-ribbon .base{fill:url(#silk);stroke:#bfc0c9;stroke-width:.8;stroke-linejoin:round}
+ .hero-ribbon .gold{fill:url(#goldFlash);stroke:url(#goldFlash);stroke-width:1.4;stroke-linejoin:round;filter:url(#goldBloom)}
+ .hero-ribbon .gold-sweep{opacity:.96}.hero-ribbon .motion{display:inline}.hero-ribbon .still{display:none}
+ </style>
+  <g class="motion">
+    <use class="base" href="#ribbon1"/><use class="base" href="#ribbon2"/>
+    <g class="gold-sweep"><use class="gold" href="#ribbon1"/><use class="gold" href="#ribbon2"/></g>
+  </g>
+  <g class="still base">
+    <path d="M749 155 C780 180 785 215 838 243 C888 269 977 275 1030 317 L1032 321 C979 282 884 278 835 252 C781 224 777 188 749 164 Z"/>
+    <path d="M750 158 C768 191 777 228 794 264 C815 304 846 343 889 370 L885 373 C840 346 809 308 788 270 C770 233 764 198 746 165 Z"/>
+  </g>
+  <ellipse cx="749" cy="159" rx="5" ry="6" fill="#55555d"/>
+</svg>
+
+      <div class="jade-rabbit">
+        <svg viewBox="0 0 100 80" focusable="false">
+          <defs>
+            <linearGradient id="rabbitSilverSurface" gradientUnits="userSpaceOnUse" x1="26" y1="20" x2="68" y2="76">
+              <stop stop-color="#d3d3d3"/><stop offset=".53" stop-color="#bcbcbc"/><stop offset="1" stop-color="#a2a2a2"/>
+            </linearGradient>
+            <filter id="rabbitSurfaceGrain" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="14" result="grain"/>
+              <feColorMatrix in="grain" type="saturate" values="0" result="mono"/>
+              <feComponentTransfer in="mono" result="fine"><feFuncR type="linear" slope=".20" intercept=".40"/><feFuncG type="linear" slope=".20" intercept=".40"/><feFuncB type="linear" slope=".20" intercept=".40"/></feComponentTransfer>
+              <feBlend in="SourceGraphic" in2="fine" mode="soft-light" result="surface"/>
+              <feComposite in="surface" in2="SourceAlpha" operator="in"/>
+            </filter>
+          </defs>
+          <g class="jade-rabbit-walking">
+            <g class="jade-rabbit-legs">
+              <path class="jade-rabbit-paw jade-rabbit-hind-paw" d="M25 50C32 47 44 52 43 59L39 64L47 65C51 66 51 70 46 70H28C23 70 22 66 25 61Z"/>
+              <path class="jade-rabbit-paw" d="M66 51C73 48 80 53 78 59L75 64L83 65C87 66 87 70 82 70H70C66 70 65 67 66 62Z"/>
+            </g>
+            <g class="jade-rabbit-body">
+              <path class="jade-rabbit-ears" d="M73 34C64 28 55 15 57 8C59 4 65 8 70 14L78 25C73 17 73 6 77 5C83 3 88 19 85 32L81 38Z"/>
+              <path d="M16 56C8 56 5 49 10 45C13 42 18 44 21 48C29 38 47 36 58 42C62 33 68 28 77 28C87 27 95 32 97 40C99 47 92 52 84 50C80 57 72 61 65 60C55 64 43 64 34 61C27 64 19 62 16 56Z"/>
+            </g>
+          </g>
+          <g class="jade-rabbit-resting">
+            <ellipse class="jade-rabbit-shadow" cx="52" cy="70" rx="38" ry="4"/>
+            <g class="jade-rabbit-breath">
+              <path class="jade-rabbit-head" d="M58 49C61 42 66 36 72 35C63 29 53 19 54 13C55 8 62 12 67 16L78 31C73 21 71 8 76 7C81 6 87 21 86 34C93 35 97 40 97 46C97 51 92 54 85 54C85 59 81 63 75 65L62 61Z"/>
+              <path d="M17 58C9 57 7 51 11 47C14 44 19 46 22 49C29 39 45 37 59 43C65 43 72 46 75 53C79 57 80 62 77 65H88C94 66 93 70 87 70H35C25 70 18 66 17 58Z"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <iframe class="hero-flight" title="AZURE-9 飞往地球 · 全息驾驶舱三维场景" allowfullscreen src="experiences/azure9/index.html?v=back-to-ship"></iframe>
+    </div>
+  </section>
+
+  <!-- ==================== 跑马灯分隔带 ==================== -->
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <!-- 内容重复两遍以实现无缝滚动 -->
+      <span class="item">城市进化 <i>●</i> 公共艺术 <i>●</i> 空间织补 <i>●</i> 文化根脉 <i>●</i> 数字孪生 <i>●</i> 集体记忆 <i>●</i></span>
+      <span class="item">城市进化 <i>●</i> 公共艺术 <i>●</i> 空间织补 <i>●</i> 文化根脉 <i>●</i> 数字孪生 <i>●</i> 集体记忆 <i>●</i></span>
+    </div>
+  </div>
+
+  <!-- ==================== 研究方向 ==================== -->
+  <section class="section" id="research">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="section-no">01 / RESEARCH</div>
+          <h2 class="section-title">研究<span class="grad">方向</span></h2>
+        </div>
+        <p class="section-desc">围绕“城市如何更新、艺术如何介入”这一核心命题展开的三条实践路径。</p>
+      </div>
+      <div class="research-grid" id="research-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 《谕钏》作品展陈模块 ====================
+       独立模块：数据来自 js/data.js 的 WORKS 数组 -->
+  <section class="section" id="gallery">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="section-no">02 / EXHIBITION</div>
+          <h2 class="section-title">《谕钏》<span class="grad">作品展陈</span></h2>
+        </div>
+      </div>
+      <!-- 分类筛选器（自动渲染） -->
+      <div class="gallery-tools reveal" id="gallery-tools"></div>
+      <!-- 作品网格（自动渲染） -->
+      <div class="gallery-grid" id="gallery-grid" hidden></div>
+      <!-- 插画叙事：原生 3D 圆柱轮播（选中「插画叙事」时显示） -->
+      <div id="illust-carousel" hidden></div>
+    </div>
+  </section>
+
+  <!-- ==================== 中国建筑编年 · 3D ====================
+       五个时代沿时空轴排布，逻辑见 js/evolution.js -->
+  <section class="section" id="evolution">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="section-no">04 / CHINESE ARCHITECTURE</div>
+          <h2 class="section-title">我眼中的代表性中国建筑<span class="grad">发展史</span></h2>
+        </div>
+        <p class="section-desc">
+          从距今约六千年的半地穴房屋与干栏巢居，到夯土高台上的朱柱斗拱与曲面坡顶；
+          从明清宫室的重檐庑殿、角楼宫灯，到近代的砖砌厂房与石库门里弄，直至当代城市的玻璃塔群与跨江大桥，以及对未来建筑形态的探索。
+          点击任意时代卡片打开对应的三维预览。
+        </p>
+      </div>
+
+      <div class="era-preview-slot">
+        <div class="era-accordion" role="group" aria-label="建筑时代">
+          <button type="button" class="era-card" data-era="0" aria-controls="evo-preview" aria-expanded="false" aria-pressed="false"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/architecture-eras/campfire-rocks-poster.webp"><img src="assets/architecture-eras/campfire-rocks-preview.webp" alt="" loading="lazy"></picture><span class="era-card-label">上古建筑</span></button>
+          <button type="button" class="era-card" data-era="1" aria-controls="evo-preview" aria-expanded="false" aria-pressed="true"><img src="assets/architecture-eras/tower-card.webp" alt="" loading="lazy"><span class="era-card-label">古代建筑</span></button>
+          <button type="button" class="era-card" data-era="3" aria-controls="evo-preview" aria-expanded="false" aria-pressed="false"><img src="assets/architecture-eras/temple-card.webp" alt="" loading="lazy"><span class="era-card-label">近代建筑</span></button>
+          <button type="button" class="era-card" data-era="4" aria-controls="evo-preview" aria-expanded="false" aria-pressed="false"><img src="assets/architecture-eras/dji-sky-city-clean-card.webp" alt="" loading="lazy"><span class="era-card-label">现代建筑</span></button>
+          <button type="button" class="era-card" data-era="5" aria-controls="evo-preview" aria-expanded="false" aria-pressed="false"><img src="assets/architecture-eras/futurebldg35-preview.webp" alt="" loading="lazy"><span class="era-card-label">未来建筑</span></button>
+        </div>
+
+        <dialog id="evo-preview" aria-labelledby="evo-name">
+          <div class="evo-frame">
+            <button type="button" class="evo-switch evo-prev" aria-label="上一个建筑时代">‹</button>
+            <button type="button" class="evo-switch evo-next" aria-label="下一个建筑时代">›</button>
+            <button type="button" class="evo-close">收起预览</button>
+            <!-- 三维视口 -->
+            <div id="evo-container"></div>
+            <div class="evo-vignette" aria-hidden="true"></div>
+
+            <!-- 左上角：时代信息面板 -->
+            <div class="evo-info" id="evo-info">
+              <div class="evo-name" id="evo-name" aria-live="polite">古代建筑</div>
+              <div class="evo-years" id="evo-years">夏商周至 1840 年鸦片战争前</div>
+              <p class="evo-desc" id="evo-desc">通常从夏商周算起，也可从有较明确建筑遗存的商代算起。这一时期的核心是成熟的木构建筑体系。</p>
+            </div>
+          </div>
+        </dialog>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 机械总成 · STL 模型 ====================
+       数据来自 js/mesh-data.js（01.stl 离线编码），逻辑见 js/model3d.js -->
+  <section class="section" id="model3d">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="section-no">05 / STL MODEL</div>
+          <h2 class="section-title">机械<span class="grad">总成</span></h2>
+        </div>
+        <p class="section-desc">
+          导入的分拣机械 STL 装配体：7916 三角面、7 个连通部件（主体框架 + 2 组传动滚筒 + 4 组轴承座），
+          外形 40.8 × 51.3 × 105.2。三种呈现状态——总成、分解、结构——随相机飞行平滑过渡。
+          点选下方时间轴，或用鼠标滚轮、拖拽的方式切换状态。
+          <br><a href="assets/sorting-assembly.stl" download style="color: var(--accent); font-size: 14px;">下载原始网格 01.stl ↓</a>
+        </p>
+      </div>
+
+      <div class="evo-frame reveal">
+        <div id="mdl-container"></div>
+        <div class="evo-vignette" aria-hidden="true"></div>
+
+        <div class="evo-info" id="mdl-info">
+          <div class="evo-name" id="mdl-name">总成 · Assembly</div>
+          <div class="evo-years" id="mdl-meta">7916 面 / 7 部件 / 完整装配</div>
+          <p class="evo-desc" id="mdl-desc"></p>
+        </div>
+
+        <button class="evo-arrow evo-prev" id="mdl-prev" aria-label="上一个状态">‹</button>
+        <button class="evo-arrow evo-next" id="mdl-next" aria-label="下一个状态">›</button>
+
+        <div class="evo-timeline">
+          <div class="evo-line"></div>
+          <button class="evo-dot mdl-dot" data-state="0"><span class="evo-node"></span><span class="evo-label">总成</span></button>
+          <button class="evo-dot mdl-dot" data-state="1"><span class="evo-node"></span><span class="evo-label">分解</span></button>
+          <button class="evo-dot mdl-dot" data-state="2"><span class="evo-node"></span><span class="evo-label">结构</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 空间重构 · 敬请期待 ==================== -->
+  <section class="section" id="scene3d">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="section-no">06 / SPATIAL MODEL</div>
+          <h2 class="section-title">空间<span class="grad">重构</span></h2>
+        </div>
+      </div>
+      <div class="coming-soon reveal" aria-label="敬请期待">
+        <span class="coming-soon-mark">✦</span>
+        <span class="coming-soon-text">敬请期待</span>
+        <span class="coming-soon-sub">COMING SOON</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 关于我 ==================== -->
+  <section class="section" id="about">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <div class="section-no">07 / ABOUT</div>
+          <h2 class="section-title">关于<span class="grad">我</span></h2>
+        </div>
+      </div>
+      <div class="about-grid">
+        <div class="about-text reveal">
+          <p><strong>张裕斌</strong>，研究方向为<strong>城市更新与公共艺术</strong>。关注城市进化进程中“技术迭代”与“文化根脉”的共生关系，尝试以公共艺术为触媒，让消极城市空间转型为承载记忆、激发交往的活力公共领域。</p>
+          <p>实践横跨多个媒介：从空间装置与古建保护性更新，到手绘插画叙事；从虚幻引擎 5 实时渲染的数字场景，到 ZBrush / Maya 数字雕塑与 3D 打印实体化。相信公共艺术不是装饰，而是驱动城市文化再生的核心力量。</p>
+          <p>曾参与实际项目的方案与图纸制作，持续关注数字孪生、艺术活化与社区微更新等方向。</p>
+        </div>
+        <ul class="about-facts reveal">
+          <li><span class="k">姓名</span><span class="v">张裕斌</span></li>
+          <li><span class="k">研究方向</span><span class="v">城市更新 / 公共艺术</span></li>
+          <li><span class="k">常用工具</span><span class="v">UE5 · ZBrush · Maya · Rhino</span></li>
+          <li><span class="k">表现方式</span><span class="v">手绘 / 渲染 / 数字雕塑 / 3D 打印</span></li>
+          <li><span class="k">关注议题</span><span class="v">文化记忆 · 空间再生 · 社区营造</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 联系 ==================== -->
+  <section class="section" id="contact">
+    <div class="wrap">
+      <form class="contact-message" id="contact-message">
+        <div class="message-plane" aria-hidden="true"></div>
+        <input name="message" aria-label="给我留言" placeholder="给我留言" maxlength="500" required>
+        <button type="submit" title="发送留言">发送</button>
+        <small role="status" aria-live="polite"></small>
+      </form>
+      <div class="contact-box reveal">
+        <div class="section-no" style="text-align:center;">08 / CONTACT</div>
+        <h2 class="section-title" style="margin-bottom: 20px;">给我<span class="grad">留言</span></h2>
+        <a class="mail" id="contact-mail" href="#"></a>
+        <!-- 电话 / 微信（内容由 data.js 填充） -->
+        <div class="contact-alt">
+          <span>电话 <b id="contact-phone"></b></span>
+          <span>微信 <b id="contact-wechat"></b></span>
+        </div>
+        <p>学术合作 · 项目邀约 · 展览交流，欢迎来信</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 页脚 ==================== -->
+  <footer class="footer">
+    <div class="wrap">
+      <span>© <span id="footer-year"></span> <span id="footer-name"></span> · 城市更新 × 公共艺术</span>
+      <span>离线站点 · 无需服务器 · 双击 index.html 即可浏览</span>
+    </div>
+  </footer>
+
+  <!-- ==================== 灯箱（作品大图查看器） ==================== -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-label="作品大图">
+    <button class="lb-close" id="lb-close" aria-label="关闭">✕</button>
+    <button class="lb-btn lb-prev" id="lb-prev" aria-label="上一件">←</button>
+    <div class="lb-card" id="lb-card"><img id="lb-img" src="" alt=""></div>
+    <button class="lb-btn lb-next" id="lb-next" aria-label="下一件">→</button>
+    <div class="lightbox-caption">
+      <div>
+        <h4 id="lb-title"></h4>
+        <p id="lb-desc"></p>
+      </div>
+      <div class="lightbox-count" id="lb-count"></div>
+    </div>
+  </div>
+
+  <!-- 先加载数据，再加载逻辑（顺序不能颠倒）；meteor.js 独立无依赖，可任意位置 -->
+  <script src="js/data.js?v=gallery-order"></script>
+  <script src="js/meteor.js?v=canvas-budget-2"></script>
+  <!-- Three.js 本地库（UMD 版，支持 file:// 直接打开） -->
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/vendor/OrbitControls.js"></script>
+  <script src="js/vendor/Reflector.js"></script>
+  <script src="js/scene3d.js"></script>
+  <script src="js/evolution.js?v=era-switch"></script>
+  <!-- STL 模型数据（离线编码）与其三维逻辑 -->
+  <script src="js/mesh-data.js"></script>
+  <script src="js/model3d.js?v=three-views"></script>
+  <script id="cc-inline-js">
+/**
+ * ============================================================
+ * circular-carousel.js — 原生圆形轮播（无依赖）
+ * 对应 React 版 props：
+ *   items       数据 [{src, alt, title, subtitle, page}]
+ *   preset      "cylinder" → 3D 圆柱环绕
+ *   intro       "rise"    → 卡片依次升起入场
+ *   cardWidth   卡片像素宽
+ *   aspectRatio 宽高比（1 = 正方形）
+ *   speed       每秒转动角度（React 版 speed=7 对应此值）
+ *   captions    是否显示标题/副标题
+ * ============================================================
+ * 暴露 window.CircularCarousel(el, options) → 实例
+ * 实例方法：destroy()
+ * ============================================================
+ */
+(function (global) {
+  "use strict";
+
+  function CircularCarousel(root, options) {
+    if (!root) return;
+    const o = Object.assign(
+      {
+        items: [],
+        preset: "cylinder",
+        intro: "rise",
+        cardWidth: 220,
+        aspectRatio: 1,
+        speed: 7,
+        captions: false,
+        onSelect: null,
+      },
+      options || {}
+    );
+    const items = o.items || [];
+    const n = items.length;
+    if (!n) return;
+
+    const reduceMotion =
+      global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* ---------- 计算几何：疏排大圆环，卡片间留缝能透出后排 ---------- */
+    const fullScreen = Boolean(root.closest(".carousel-page"));
+    const maxCardScale = parseFloat(getComputedStyle(root).getPropertyValue("--cc-hover-scale")) || 1;
+
+    function metrics() {
+      const availableWidth = root.clientWidth || 900;
+      const shellW = fullScreen ? Math.min(availableWidth, 900) : availableWidth;
+      // 卡片略收窄，环更聚焦
+      const cw = Math.min(o.cardWidth, Math.max(110, shellW * 0.24));
+      let radius;
+      if (n === 1) radius = 0;
+      else if (n === 2) radius = cw / 2;
+      else {
+        // 首尾相接半径再放大，拉开卡片间隙，形成清晰可见的圆环
+        const touching = cw / (2 * Math.tan(Math.PI / n));
+        radius = touching * 1.45;
+      }
+      // 视图太窄时限制半径，避免卡片被推到容器外
+      radius = Math.min(radius, shellW * 0.5);
+      const originalRadius = radius;
+      if (fullScreen && n > 2) {
+        // Reserve room for the enlarged cards, including their hover scale.
+        const halfCard = cw * maxCardScale / 2;
+        radius = Math.max(radius, halfCard * 1.2 / Math.tan(Math.PI / n));
+      }
+      return { cw, radius, originalRadius, step: 360 / n };
+    }
+
+    /* ---------- 构建 DOM ---------- */
+    root.classList.add("cc-root");
+    if (!o.captions) root.classList.add("no-captions");
+    root.innerHTML =
+      '<div class="cc-shell" role="listbox" aria-label="作品轮播">' +
+      '<div class="cc-stage"></div>' +
+      '<button class="cc-nav cc-prev" type="button" aria-label="上一件">‹</button>' +
+      '<button class="cc-nav cc-next" type="button" aria-label="下一件">›</button>' +
+      "</div>" +
+      '<div class="cc-controls">' +
+      '<button class="cc-toggle" type="button">暂停旋转</button>' +
+      '<span class="cc-hint">拖拽旋转 · 点击查看详情</span>' +
+      "</div>";
+
+    const shell = root.querySelector(".cc-shell");
+    const stage = root.querySelector(".cc-stage");
+    const btnPrev = root.querySelector(".cc-prev");
+    const btnNext = root.querySelector(".cc-next");
+    const btnToggle = root.querySelector(".cc-toggle");
+
+    let geo = metrics();
+    root.style.setProperty("--cc-cw", geo.cw + "px");
+    root.style.setProperty("--cc-ar", "1 / " + (1 / o.aspectRatio));
+    shell.style.height = Math.round(geo.cw * 2.9) + "px";
+
+    const slots = [];
+    items.forEach(function (item, i) {
+      const slot = document.createElement("div");
+      slot.className = "cc-slot";
+      slot.setAttribute("role", "option");
+      slot.setAttribute("aria-label", item.title || "");
+      slot.style.transform =
+        "rotateY(" + (i * geo.step) + "deg) translateZ(" + geo.radius + "px)";
+      slot.style.setProperty("--cc-delay", (i * 0.055).toFixed(3) + "s");
+
+      const card = document.createElement("div");
+      card.className = "cc-card";
+      const img = document.createElement("img");
+      img.src = item.src;
+      img.alt = item.alt || item.title || "";
+      img.loading = i < 5 ? "eager" : "lazy";
+      card.appendChild(img);
+      if (item.video) {
+        slot.tabIndex = 0;
+        slot.setAttribute("aria-label", "播放" + item.title);
+        const badge = document.createElement("span");
+        badge.className = "cc-film-label";
+        badge.textContent = "▶ " + item.title;
+        card.appendChild(badge);
+        slot.addEventListener("keydown", event => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          if (typeof o.onSelect === "function") o.onSelect(item, i);
+        });
+      }
+
+      if (o.captions) {
+        const cap = document.createElement("div");
+        cap.className = "cc-cap";
+        const name = document.createElement("span");
+        name.className = "cc-name";
+        name.textContent = item.title || "";
+        const sub = document.createElement("span");
+        sub.className = "cc-sub";
+        sub.textContent = item.subtitle || "";
+        cap.appendChild(name);
+        cap.appendChild(sub);
+        card.appendChild(cap);
+      }
+      slot.appendChild(card);
+      stage.appendChild(slot);
+      slots.push(slot);
+    });
+
+    /* ---------- 旋转状态 ---------- */
+    let angle = 0; // 当前整体 Y 轴旋转角
+    let playing = !reduceMotion;
+    let dragging = false;
+    let dragStartX = 0;
+    let dragStartAngle = 0;
+    let dragMoved = 0;
+    let lastT = 0;
+    let raf = 0;
+    let destroyed = false;
+
+    // 俯视倾角：让整圈卡片呈椭圆环，环形轨迹一眼可见（环形效果的关键）
+    var TILT = -12; /* 平视增强：俯视角减小 */
+
+    function applyRotation() {
+      const lift = fullScreen ? geo.cw / (2 * o.aspectRatio) : 300;
+      const extraLift = (geo.radius - geo.originalRadius) * Math.sin(TILT * Math.PI / 180);
+      stage.style.transform =
+        "translateY(" + (-lift + extraLift) + "px) translateZ(" + -geo.radius + "px) rotateX(" + TILT + "deg) rotateY(" + angle + "deg)";
+      // 整圈可见：正面清晰、背面也要看得见（围成完整环）——后排最低 0.55
+      for (var i = 0; i < slots.length; i++) {
+        var facing = ((i * geo.step + angle) % 360 + 360) % 360; // 0=正对
+        var cos = Math.cos(facing * Math.PI / 180);
+        var t = (cos + 1) / 2; // 0 = 背对镜头，1 = 正对镜头
+        var opacity = 0.55 + 0.45 * Math.pow(t, 1.3);
+        slots[i].style.opacity = opacity.toFixed(3);
+      }
+    }
+    applyRotation();
+
+    function tick(t) {
+      if (destroyed) return;
+      if (!lastT) lastT = t;
+      if (t - lastT < 30) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      const dt = Math.min((t - lastT) / 1000, 0.1);
+      lastT = t;
+      if (playing && !dragging) {
+        angle -= o.speed * dt; // 匀速自转
+        if (angle <= -360) angle += 360;
+        applyRotation();
+      }
+      raf = requestAnimationFrame(tick);
+    }
+    raf = requestAnimationFrame(tick);
+
+    /* ---------- 交互：拖拽 ---------- */
+    let downSlot = null;
+    function pointerDown(e) {
+      if (e.target.closest(".cc-nav")) return;
+      // 关键修复：setPointerCapture 后 pointerup 的 target 会变成 shell，须在按下时记住点中的卡片
+      downSlot = e.target && e.target.closest ? e.target.closest(".cc-slot") : null;
+      dragging = true;
+      dragMoved = 0;
+      dragStartX = e.clientX;
+      dragStartAngle = angle;
+      shell.classList.add("dragging");
+      if (shell.setPointerCapture && e.pointerId != null) {
+        try { shell.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    }
+    function pointerMove(e) {
+      if (!dragging) return;
+      const dx = e.clientX - dragStartX;
+      dragMoved = Math.max(dragMoved, Math.abs(dx));
+      angle = dragStartAngle + dx * 0.32;
+      applyRotation();
+    }
+    function pointerUp(e) {
+      if (!dragging) return;
+      dragging = false;
+      shell.classList.remove("dragging");
+      // 轻点（未拖动）则触发选中回调：用按下时记录的卡片，避免指针捕获导致 target 丢失
+      if (dragMoved < 6 && downSlot) {
+        const idx = slots.indexOf(downSlot);
+        if (idx > -1 && typeof o.onSelect === "function") {
+          o.onSelect(items[idx], idx);
+        }
+      } else {
+        snapToNearest();
+      }
+    }
+    function snapToNearest() {
+      // 吸附到最近的整格角度
+      const snapped = Math.round(angle / geo.step) * geo.step;
+      animateTo(snapped, 0.35);
+    }
+    function animateTo(target, dur) {
+      const start = angle;
+      const t0 = performance.now();
+      function frame(now) {
+        if (destroyed) return;
+        const p = Math.min((now - t0) / (dur * 1000), 1);
+        const ease = 1 - Math.pow(1 - p, 3);
+        angle = start + (target - start) * ease;
+        applyRotation();
+        if (p < 1) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    shell.addEventListener("pointerdown", pointerDown);
+    shell.addEventListener("pointermove", pointerMove);
+    shell.addEventListener("pointerup", pointerUp);
+    shell.addEventListener("pointercancel", pointerUp);
+
+    btnPrev.addEventListener("click", function (e) {
+      e.stopPropagation();
+      animateTo(Math.round(angle / geo.step) * geo.step + geo.step, 0.4);
+    });
+    btnNext.addEventListener("click", function (e) {
+      e.stopPropagation();
+      animateTo(Math.round(angle / geo.step) * geo.step - geo.step, 0.4);
+    });
+    btnToggle.addEventListener("click", function () {
+      playing = !playing;
+      btnToggle.textContent = playing ? "暂停旋转" : "继续旋转";
+      btnToggle.setAttribute("aria-pressed", String(!playing));
+    });
+    btnToggle.setAttribute("aria-pressed", String(!playing));
+
+    /* ---------- 入场动画 ---------- */
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { root.classList.add("intro-done"); });
+    });
+
+    /* ---------- 尺寸变化重算 ---------- */
+    let resizeTimer = 0;
+    function onResize() {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () {
+        const next = metrics();
+        if (Math.abs(next.radius - geo.radius) < 1 && next.cw === geo.cw) return;
+        geo = next;
+        root.style.setProperty("--cc-cw", geo.cw + "px");
+        shell.style.height = Math.round(geo.cw * 2.9) + "px";
+        slots.forEach(function (slot, i) {
+          slot.style.transform =
+            "rotateY(" + (i * geo.step) + "deg) translateZ(" + geo.radius + "px)";
+        });
+        applyRotation();
+      }, 120);
+    }
+    global.addEventListener("resize", onResize);
+
+    return {
+      destroy: function () {
+        destroyed = true;
+        cancelAnimationFrame(raf);
+        global.removeEventListener("resize", onResize);
+        root.innerHTML = "";
+        root.className = "cc-root";
+      },
+      play: function () { playing = true; btnToggle.textContent = "暂停旋转"; },
+      pause: function () { playing = false; btnToggle.textContent = "继续旋转"; },
+    };
+  }
+
+  global.CircularCarousel = CircularCarousel;
+})(window);
+
+  </script>
+  <script id="holo-inline-js">
+/**
+ * ============================================================
+ * holo-card.js — 全息镭射卡面（原生移植版，无依赖）
+ * 由 React 版 HoloCard 完整移植：WebGL2 着色器 + 弹簧物理 +
+ * 指针跟随 + idle 漂移 + 多套镭射 preset。
+ *
+ * 暴露：window.HoloCard.mount(container, options) -> instance
+ *   instance.load(src)   换图（自动重建纹理）
+ *   instance.wake()      唤醒动画
+ *   instance.destroy()   销毁
+ * WebGL2 不可用 / 着色器编译失败时静默降级（不遮住底层 img）。
+ * ============================================================
+ */
+(function (global) {
+  "use strict";
+
+  var PRESETS = ["bursts", "stars", "shards", "cosmos", "rainbow", "swirl", "glitter", "gold"];
+  var PERSPECTIVE = 1100;
+
+  var VERTEX = "#version 300 es\n" +
+    "in vec2 position;\n" +
+    "void main() {\n" +
+    "  gl_Position = vec4(position, 0.0, 1.0);\n" +
+    "}\n";
+
+  /* GLSL 片元着色器 —— 与 React 版逐字一致 */
+  var FRAGMENT = [
+    "#version 300 es",
+    "precision highp float;",
+    "uniform sampler2D uArt;",
+    "uniform vec2 uSize;",
+    "uniform float uAspect;",
+    "uniform vec2 uTilt;",
+    "uniform vec2 uLight;",
+    "uniform float uDistance;",
+    "uniform int uPreset;",
+    "uniform float uIntensity;",
+    "uniform float uScale;",
+    "uniform float uEdge;",
+    "uniform float uFrame;",
+    "uniform float uRadius;",
+    "uniform float uGlare;",
+    "uniform vec3 uFoil;",
+    "uniform float uReady;",
+    "out vec4 outColor;",
+    "const float TAU = 6.28318530718;",
+    "struct Foil { float mask; float angle; float jitter; vec2 facet; };",
+    "float hash(vec2 p) { p = fract(p * vec2(234.34, 435.345)); p += dot(p, p + 34.23); return fract(p.x * p.y); }",
+    "vec2 hash2(vec2 p) { return vec2(hash(p), hash(p + 17.31)); }",
+    "vec3 hue(float t) {",
+    "  t = abs(fract(t * 0.5) * 2.0 - 1.0);",
+    "  vec3 c = mix(vec3(0.1, 0.25, 1.0), vec3(0.0, 0.85, 1.0), smoothstep(0.0, 0.25, t));",
+    "  c = mix(c, vec3(0.25, 1.0, 0.2), smoothstep(0.25, 0.45, t));",
+    "  c = mix(c, vec3(1.0, 0.92, 0.05), smoothstep(0.45, 0.65, t));",
+    "  c = mix(c, vec3(1.0, 0.45, 0.05), smoothstep(0.65, 0.85, t));",
+    "  return mix(c, vec3(0.95, 0.12, 0.3), smoothstep(0.85, 1.0, t));",
+    "}",
+    "Foil bursts(vec2 p) {",
+    "  vec2 q = mat2(0.7071068, 0.7071068, -0.7071068, 0.7071068) * (p - vec2(0.5, 0.5 * uAspect)) / (0.283 / uScale);",
+    "  vec2 d = fract(q) - 0.5;",
+    "  float u = length(d) / 0.49;",
+    "  float angle = atan(d.y, d.x);",
+    "  if (u < 0.12) {",
+    "    float ring = min(floor(u / 0.045 + 0.5), 2.0);",
+    "    float count = max(1.0, ring * 6.0);",
+    "    float spot = (floor(angle / TAU * count) + 0.5) / count * TAU;",
+    "    vec2 dot = vec2(cos(spot), sin(spot)) * ring * 0.045;",
+    "    float m = smoothstep(0.024, 0.012, length(d / 0.49 - dot));",
+    "    return Foil(m, angle, 0.5, vec2(0.0));",
+    "  }",
+    "  bool inner = u < 0.66;",
+    "  float slot = angle / TAU * (inner ? 56.0 : 72.0);",
+    "  bool shifted = mod(floor(slot), 2.0) > 0.5;",
+    "  vec2 band = inner ? (shifted ? vec2(0.45, 0.61) : vec2(0.33, 0.49)) : (shifted ? vec2(0.84, 0.99) : vec2(0.7, 0.85));",
+    "  float across = abs(u - (band.x + band.y) * 0.5) / ((band.y - band.x) * 0.5);",
+    "  float along = abs(fract(slot) - 0.5) * 2.0;",
+    "  float width = inner ? 0.72 : 0.6;",
+    "  float m = smoothstep(1.0, 0.78, across) * smoothstep(width, width - 0.2, along);",
+    "  return Foil(m, angle, 0.5, vec2(0.0));",
+    "}",
+    "Foil stars(vec2 p) {",
+    "  Foil best = Foil(0.0, 0.0, 0.0, vec2(0.0));",
+    "  vec2 g = p / (0.08 / uScale);",
+    "  vec2 base = floor(g);",
+    "  for (int j = -1; j <= 1; j++) {",
+    "    for (int i = -1; i <= 1; i++) {",
+    "      vec2 id = base + vec2(float(i), float(j));",
+    "      float pick = hash(id + 1.3);",
+    "      vec2 d = g - (id + 0.5 + (hash2(id) - 0.5) * 0.55);",
+    "      float m = smoothstep(0.07, 0.035, length(d));",
+    "      if (pick < 0.62) {",
+    "        float size = mix(0.16, 0.5, pow(hash(id + 9.0), 1.8));",
+    "        float sector = TAU / (pick < 0.3 ? 4.0 : 5.0);",
+    "        float k = abs(fract((atan(d.y, d.x) + hash(id + 4.0) * TAU) / sector) - 0.5) * 2.0;",
+    "        float edge = size * mix(1.0, 0.36, pow(k, 0.6));",
+    "        m = smoothstep(edge, edge * 0.8, length(d));",
+    "      }",
+    "      if (m > best.mask) best = Foil(m, hash(id + 6.0) * TAU, hash(id + 8.0), (hash2(id + 2.0) - 0.5) * 0.6);",
+    "    }",
+    "  }",
+    "  return best;",
+    "}",
+    "Foil shards(vec2 p) {",
+    "  vec2 g = p * 19.0 * uScale;",
+    "  vec2 base = floor(g);",
+    "  float best = 9.0;",
+    "  float second = 9.0;",
+    "  vec2 id = base;",
+    "  for (int j = -1; j <= 1; j++) {",
+    "    for (int i = -1; i <= 1; i++) {",
+    "      vec2 cell = base + vec2(float(i), float(j));",
+    "      float d = length(cell + 0.08 + hash2(cell) * 0.84 - g);",
+    "      if (d < best) { second = best; best = d; id = cell; }",
+    "      else if (d < second) { second = d; }",
+    "    }",
+    "  }",
+    "  float crack = smoothstep(0.015, 0.07, second - best);",
+    "  float shine = 0.25 + 0.75 * pow(hash(id + 7.7), 2.0);",
+    "  return Foil((0.2 + 0.8 * crack) * shine, hash(id + 3.17) * TAU, hash(id + 11.73), (hash2(id + 5.0) - 0.5) * 0.5);",
+    "}",
+    "Foil cosmos(vec2 p) {",
+    "  Foil best = Foil(0.0, 0.0, 0.0, vec2(0.0));",
+    "  vec2 g = p / (0.16 / uScale);",
+    "  vec2 base = floor(g);",
+    "  for (int j = -1; j <= 1; j++) {",
+    "    for (int i = -1; i <= 1; i++) {",
+    "      vec2 id = base + vec2(float(i), float(j));",
+    "      vec2 d = g - (id + 0.5 + (hash2(id) - 0.5) * 0.7);",
+    "      float size = mix(0.16, 0.52, hash(id + 2.0));",
+    "      float r = length(d);",
+    "      float m = max(smoothstep(0.05, 0.0, abs(r - size)), smoothstep(size, size - 0.04, r) * 0.22);",
+    "      if (m > best.mask) best = Foil(m, hash(id + 6.0) * TAU + atan(d.y, d.x) * 0.5, hash(id + 1.0), (hash2(id + 4.0) - 0.5) * 0.5);",
+    "    }",
+    "  }",
+    "  vec2 fine = p / (0.035 / uScale);",
+    "  vec2 cell = floor(fine);",
+    "  float dots = smoothstep(0.2, 0.1, length(fine - cell - 0.5 - (hash2(cell + 9.0) - 0.5) * 0.6)) * step(0.55, hash(cell + 2.0));",
+    "  if (dots > best.mask) best = Foil(dots, hash(cell) * TAU, hash(cell + 3.0), (hash2(cell + 7.0) - 0.5) * 0.6);",
+    "  return best;",
+    "}",
+    "Foil rainbow(vec2 p) { return Foil(0.86 + 0.14 * hash(floor(p * 700.0 * uScale)), 0.2, 0.5, vec2(0.0)); }",
+    "Foil swirl(vec2 p) {",
+    "  vec2 d = p - vec2(0.5, 0.42 * uAspect);",
+    "  float angle = atan(d.y, d.x);",
+    "  float rays = 0.55 + 0.45 * smoothstep(0.3, 0.7, abs(fract(angle / TAU * 60.0 * uScale) - 0.5) * 2.0);",
+    "  return Foil(rays, angle, length(d), vec2(0.0));",
+    "}",
+    "Foil glitter(vec2 p) {",
+    "  vec2 g = p * 72.0 * uScale;",
+    "  vec2 cell = floor(g);",
+    "  float size = mix(0.18, 0.4, hash(cell + 3.0));",
+    "  float m = smoothstep(size, size * 0.55, length(fract(g) - 0.5 - (hash2(cell) - 0.5) * 0.5)) * step(0.25, hash(cell + 5.0));",
+    "  return Foil(m, hash(cell + 7.0) * TAU, hash(cell + 9.0), (hash2(cell + 11.0) - 0.5) * 0.9);",
+    "}",
+    "Foil gold(vec2 p) {",
+    "  Foil flake = glitter(p * 0.8);",
+    "  if (flake.mask > 0.5) return flake;",
+    "  float etch = 0.55 + 0.45 * smoothstep(0.2, 0.8, abs(fract((p.x * 0.6 + p.y) * 140.0 * uScale) - 0.5) * 2.0);",
+    "  return Foil(etch, 0.9, 0.4, vec2(0.0));",
+    "}",
+    "vec3 sparkles(vec2 p, vec3 halfway, vec2 sweep, float awake) {",
+    "  vec2 g = p * 62.0;",
+    "  vec2 cell = floor(g);",
+    "  vec2 d = fract(g) - 0.5 - (hash2(cell) - 0.5) * 0.36;",
+    "  float spin = hash(cell + 3.0) * TAU;",
+    "  d = mat2(cos(spin), -sin(spin), sin(spin), cos(spin)) * d;",
+    "  vec2 a = abs(d);",
+    "  float hexagon = max(a.x * 0.866 + a.y * 0.5, a.y);",
+    "  float size = mix(0.22, 0.38, hash(cell + 2.0));",
+    "  float piece = smoothstep(size, size - 0.07, hexagon) * step(0.42, hash(cell + 4.0));",
+    "  vec3 facet = normalize(vec3((hash2(cell + 6.0) - 0.5) * 0.9, 1.0));",
+    "  float flash = pow(max(dot(facet, halfway), 0.0), 6.0);",
+    "  vec3 tint = hue(dot(sweep, vec2(cos(spin), sin(spin))) * 1.2 + dot(sweep, vec2(0.8, 0.6)) * 0.8 + hash(cell + 8.0) * 0.5);",
+    "  vec3 color = piece * tint * (0.3 + 1.6 * flash) * awake;",
+    "  vec2 fine = p * 210.0;",
+    "  vec2 speckCell = floor(fine);",
+    "  float speck = smoothstep(0.24, 0.0, length(fract(fine) - 0.5 - (hash2(speckCell) - 0.5) * 0.5)) * step(0.72, hash(speckCell + 1.0));",
+    "  float speckFlash = pow(max(dot(normalize(vec3((hash2(speckCell + 2.0) - 0.5) * 0.9, 1.0)), halfway), 0.0), 10.0);",
+    "  return color + vec3(1.2) * speck * speckFlash * (1.0 - piece);",
+    "}",
+    "void main() {",
+    "  vec2 uv = vec2(gl_FragCoord.x / uSize.x, 1.0 - gl_FragCoord.y / uSize.y);",
+    "  vec2 p = vec2(uv.x, uv.y * uAspect);",
+    "  vec2 center = vec2(0.5, 0.5 * uAspect);",
+    "  vec2 q = abs(p - center) - center + uRadius;",
+    "  float outside = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius;",
+    "  float pixel = 1.0 / uSize.x;",
+    "  float alpha = clamp(0.5 - outside / pixel, 0.0, 1.0);",
+    "  vec4 sampled = texture(uArt, uv);",
+    "  if (uReady > 0.5) alpha *= sampled.a;",
+    "  if (alpha <= 0.0) { outColor = vec4(0.0); return; }",
+    "  vec3 art = uReady > 0.5 ? pow(sampled.rgb, vec3(2.2)) : vec3(0.12);",
+    "  mat3 rx = mat3(1.0, 0.0, 0.0, 0.0, cos(uTilt.x), sin(uTilt.x), 0.0, -sin(uTilt.x), cos(uTilt.x));",
+    "  mat3 ry = mat3(cos(uTilt.y), 0.0, -sin(uTilt.y), 0.0, 1.0, 0.0, sin(uTilt.y), 0.0, cos(uTilt.y));",
+    "  mat3 turn = rx * ry;",
+    "  vec3 world = turn * vec3(p - center, 0.0);",
+    "  vec3 view = normalize(transpose(turn) * (vec3(0.0, 0.0, uDistance) - world));",
+    "  vec3 lamp = vec3((uLight - 0.5) * vec2(1.1, 1.1 * uAspect), 0.9);",
+    "  vec3 light = normalize(transpose(turn) * (lamp - world));",
+    "  vec3 halfway = normalize(light + view);",
+    "  vec2 sweep = light.xy + view.xy;",
+    "  float sheen = pow(max(halfway.z, 0.0), 10.0);",
+    "  float shine = pow(max(halfway.z, 0.0), 80.0);",
+    "  float frame = 1.0 - smoothstep(uFrame - pixel, uFrame + pixel, -outside);",
+    "  Foil f;",
+    "  if (uPreset == 0) f = bursts(p);",
+    "  else if (uPreset == 1) f = stars(p);",
+    "  else if (uPreset == 2) f = shards(p);",
+    "  else if (uPreset == 3) f = cosmos(p);",
+    "  else if (uPreset == 4) f = rainbow(p);",
+    "  else if (uPreset == 5) f = swirl(p);",
+    "  else if (uPreset == 6) f = glitter(p);",
+    "  else f = gold(p);",
+    "  vec3 metal = uPreset == 7 ? vec3(1.0, 0.74, 0.38) * dot(uFoil, vec3(0.3333)) * 1.15 : uFoil;",
+    "  vec4 look = uPreset == 0 ? vec4(0.25, 1.9, 0.12, 1.0)",
+    "    : uPreset == 1 ? vec4(0.6, 1.4, 0.3, 1.0)",
+    "    : uPreset == 2 ? vec4(0.9, 0.9, 0.6, 0.5)",
+    "    : uPreset == 3 ? vec4(0.7, 1.2, 0.35, 0.85)",
+    "    : uPreset == 4 ? vec4(0.0, 2.2, 0.0, 0.45)",
+    "    : uPreset == 5 ? vec4(1.6, 0.3, 0.0, 0.4)",
+    "    : uPreset == 6 ? vec4(0.9, 1.0, 0.6, 1.0)",
+    "    : vec4(0.3, 1.0, 0.2, 0.95);",
+    "  vec2 dir = vec2(cos(f.angle), sin(f.angle));",
+    "  float phase = dot(sweep, dir) * look.x + dot(sweep, vec2(0.8, 0.6)) * look.y + f.jitter * look.z;",
+    "  float spoke = 1.0;",
+    "  if (uPreset == 5) {",
+    "    float facing = dot(normalize(sweep + 0.0001), dir);",
+    "    phase = f.jitter * 2.4 + facing * 0.6 + length(sweep) * 0.8;",
+    "    spoke = 0.3 + 0.7 * smoothstep(0.25, 0.95, abs(facing));",
+    "  }",
+    "  vec3 tint = hue(phase);",
+    "  if (uPreset == 7) tint = mix(tint, metal, 0.65);",
+    "  float glint = pow(max(dot(normalize(vec3(f.facet, 1.0)), halfway), 0.0), 24.0) * step(0.001, length(f.facet));",
+    "  bool layered = uPreset == 2 || uPreset == 4 || uPreset == 5 || uPreset == 7;",
+    "  vec3 foil = (layered ? tint : mix(tint, vec3(1.0), 0.12)) * (1.15 + 0.3 * sheen) + metal * glint * 1.2;",
+    "  float tilted = smoothstep(0.02, 0.21, length(sin(uTilt)));",
+    "  float awake = mix(0.2, 1.0, tilted);",
+    "  float strength = uIntensity * f.mask * (1.0 - frame) * awake;",
+    "  float band = uPreset == 5 ? spoke : layered ? 0.25 + 0.75 * smoothstep(0.3, 0.95, 0.5 + 0.5 * cos(phase * TAU * 0.5 + 1.3)) : 1.0;",
+    "  vec3 color = layered",
+    "    ? 1.0 - (1.0 - art) * (1.0 - clamp(foil * look.w * band * strength, 0.0, 1.0))",
+    "    : mix(art, foil, clamp(strength * look.w, 0.0, 1.0));",
+    "  float brush = 0.5 + 0.5 * sin(dot(p, vec2(380.0, 420.0)) + sin(p.y * 260.0) * 1.7);",
+    "  vec2 radial = normalize(p - vec2(0.5, 0.5 * uAspect) + 0.0001);",
+    "  float sweepDir = 0.5 + 0.5 * dot(normalize(sweep + 0.0001), radial);",
+    "  float silverTone = 0.32 + 0.24 * sheen + 0.16 * brush + 0.2 * sweepDir + 0.12 * shine;",
+    "  vec3 coolSilver = uFoil * vec3(0.9, 0.95, 1.08);",
+    "  vec3 warmSilver = uFoil * vec3(1.08, 1.0, 0.9);",
+    "  vec3 silverBase = mix(coolSilver, warmSilver, clamp(sweepDir + sheen * 0.4, 0.0, 1.0)) * silverTone;",
+    "  color = mix(color, silverBase, frame * 0.98);",
+    "  vec3 edgeGlitter = sparkles(p * 2.6 + 0.13, halfway, sweep, 1.0);",
+    "  float glitL = dot(edgeGlitter, vec3(0.299, 0.587, 0.114));",
+    "  color += mix(uFoil, vec3(1.0), 0.5) * glitL * uEdge * frame * (1.0 + 0.6 * sheen);",
+    "  color += vec3(sheen * 0.07 + shine * 0.3) * uGlare;",
+    "  color = pow(clamp(color, 0.0, 1.0), vec3(1.0 / 2.2));",
+    "  outColor = vec4(color * alpha, alpha);",
+    "}"
+  ].join("\n");
+
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  function parseColor(value) {
+    var fallback = [0.78, 0.8, 0.84];
+    if (typeof document === "undefined") return fallback;
+    var ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) return fallback;
+    ctx.fillStyle = "#000000";
+    ctx.fillStyle = value;
+    var resolved = ctx.fillStyle;
+    if (typeof resolved !== "string" || resolved.indexOf("#") !== 0 || resolved.length !== 7) return fallback;
+    return [1, 3, 5].map(function (i) { return Math.pow(parseInt(resolved.slice(i, i + 2), 16) / 255, 2.2); });
+  }
+
+  function compile(gl, type, source) {
+    var shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+    gl.deleteShader(shader);
+    return null;
+  }
+
+  /**
+   * mount(container, options)
+   * container: 已有 .lb-card 元素（内部已有 <img>）
+   * options: { preset, intensity, scale, edgeSparkle, frame, glare, foilColor,
+   *            radius, tiltMax, hoverScale, idle, preset cycling... }
+   */
+  function mount(container, options) {
+    options = options || {};
+    var reduce = (global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches) || false;
+
+    var settings = {
+      preset: Math.max(0, PRESETS.indexOf(options.preset || "bursts")),
+      intensity: clamp(options.intensity == null ? 0.85 : options.intensity, 0, 1),
+      scale: clamp(options.scale == null ? 1 : options.scale, 0.25, 4),
+      edgeSparkle: clamp(options.edgeSparkle == null ? 0.8 : options.edgeSparkle, 0, 1),
+      frame: clamp(options.frame == null ? 4 : options.frame, 0, 20) / 100,
+      glare: clamp(options.glare == null ? 0.5 : options.glare, 0, 1),
+      foil: parseColor(options.foilColor || "#e2e6ec"),
+      radius: Math.max(0, options.radius == null ? 12 : options.radius),
+      tiltMax: clamp(options.tiltMax == null ? 14 : options.tiltMax, 0, 45),
+      hoverScale: clamp(options.hoverScale == null ? 1.04 : options.hoverScale, 0.8, 1.3),
+      idle: options.idle == null ? true : options.idle
+    };
+
+    /* 构建 DOM：rotor + face(img 复用已有 + canvas) */
+    container.classList.add("holo-card");
+    var img = container.querySelector("img");
+    var rotor = document.createElement("div");
+    rotor.className = "holo-card__rotor";
+    var face = document.createElement("div");
+    face.className = "holo-card__face";
+    var canvas = document.createElement("canvas");
+    canvas.className = "holo-card__canvas";
+    if (img) face.appendChild(img);
+    face.appendChild(canvas);
+    rotor.appendChild(face);
+    container.appendChild(rotor);
+
+    var gl = null;
+    try {
+      gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false });
+    } catch (e) { gl = null; }
+
+    var program = null, texture = null, buffer = null;
+    var uniforms = {};
+    var textureReady = false;
+    var alive = true;
+    var raf = 0, last = 0, visible = true, calm = 0;
+    var pointer = { x: 0.5, y: 0.5, inside: false };
+    var state = {
+      tiltX: 0, tiltY: 0, tiltVX: 0, tiltVY: 0,
+      lightX: 0.36, lightY: 0.26, lightVX: 0, lightVY: 0,
+      lift: 1, liftV: 0, clock: Math.random() * 40
+    };
+    var currentSrc = "";
+
+    if (gl) {
+      var vs = compile(gl, gl.VERTEX_SHADER, VERTEX);
+      var fs = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
+      if (vs && fs) {
+        program = gl.createProgram();
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.bindAttribLocation(program, 0, "position");
+        gl.linkProgram(program);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          gl.deleteProgram(program);
+          program = null;
+        }
+      }
+      if (program) {
+        buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
+        [
+          "uArt", "uSize", "uAspect", "uTilt", "uLight", "uDistance", "uPreset",
+          "uIntensity", "uScale", "uEdge", "uFrame", "uRadius", "uGlare", "uFoil", "uReady"
+        ].forEach(function (name) { uniforms[name] = gl.getUniformLocation(program, name); });
+      }
+    }
+
+    /* WebGL 不可用：不遮 img，保留原 CSS 镀闪降级 */
+    if (!gl || !program) {
+      container.classList.add("holo-fallback");
+      canvas.style.display = "none";
+      return {
+        load: function () {}, wake: function () {},
+        destroy: function () { alive = false; },
+        supported: false
+      };
+    }
+
+    function draw() {
+      var w = canvas.width, h = canvas.height;
+      if (!w || !h) return;
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(program);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.uniform1i(uniforms.uArt, 0);
+      gl.uniform2f(uniforms.uSize, w, h);
+      gl.uniform1f(uniforms.uAspect, h / w);
+      gl.uniform2f(uniforms.uTilt, state.tiltX * Math.PI / 180, state.tiltY * Math.PI / 180);
+      gl.uniform2f(uniforms.uLight, state.lightX, state.lightY);
+      gl.uniform1f(uniforms.uDistance, PERSPECTIVE / Math.max(1, canvas.clientWidth));
+      gl.uniform1i(uniforms.uPreset, settings.preset);
+      gl.uniform1f(uniforms.uIntensity, settings.intensity);
+      gl.uniform1f(uniforms.uScale, settings.scale);
+      gl.uniform1f(uniforms.uEdge, settings.edgeSparkle);
+      gl.uniform1f(uniforms.uFrame, settings.frame);
+      gl.uniform1f(uniforms.uRadius, settings.radius / Math.max(1, canvas.clientWidth));
+      gl.uniform1f(uniforms.uGlare, settings.glare);
+      gl.uniform3f(uniforms.uFoil, settings.foil[0], settings.foil[1], settings.foil[2]);
+      gl.uniform1f(uniforms.uReady, textureReady ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    function spring(value, velocity, target, stiffness, damping, dt) {
+      var next = velocity + ((target - value) * stiffness - velocity * damping) * dt;
+      return [value + next * dt, next];
+    }
+
+    function tick(now) {
+      raf = 0;
+      if (!alive) return;
+      var dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000));
+      last = now;
+      var targetX = 0, targetY = 0, lightX = 0.36, lightY = 0.26, lift = 1;
+      var drifting = settings.idle && !reduce && !pointer.inside;
+      if (pointer.inside && !reduce) {
+        targetX = (0.5 - pointer.y) * 2 * settings.tiltMax;
+        targetY = (pointer.x - 0.5) * 2 * settings.tiltMax;
+        lightX = pointer.x; lightY = pointer.y; lift = settings.hoverScale;
+      } else if (drifting) {
+        state.clock += dt;
+        var t = state.clock;
+        targetX = Math.sin(t * 0.7) * settings.tiltMax * 0.28;
+        targetY = Math.sin(t * 0.53 + 1.2) * settings.tiltMax * 0.4;
+        lightX = 0.5 + Math.sin(t * 0.41) * 0.42;
+        lightY = 0.38 + Math.sin(t * 0.33 + 0.6) * 0.3;
+      }
+      var steps = Math.ceil(dt / (1 / 240));
+      var h = dt / steps;
+      for (var i = 0; i < steps; i++) {
+        var a = spring(state.tiltX, state.tiltVX, targetX, 150, 16, h); state.tiltX = a[0]; state.tiltVX = a[1];
+        var b = spring(state.tiltY, state.tiltVY, targetY, 150, 16, h); state.tiltY = b[0]; state.tiltVY = b[1];
+        var c = spring(state.lightX, state.lightVX, lightX, 220, 30, h); state.lightX = c[0]; state.lightVX = c[1];
+        var d = spring(state.lightY, state.lightVY, lightY, 220, 30, h); state.lightY = d[0]; state.lightVY = d[1];
+        var e = spring(state.lift, state.liftV, lift, 320, 30, h); state.lift = e[0]; state.liftV = e[1];
+      }
+      rotor.style.transform = "perspective(" + PERSPECTIVE + "px) scale(" + state.lift + ") rotateX(" + state.tiltX + "deg) rotateY(" + state.tiltY + "deg)";
+      draw();
+      var motion = Math.abs(state.tiltVX) + Math.abs(state.tiltVY) + Math.abs(state.liftV) * 40 +
+        (Math.abs(state.lightVX) + Math.abs(state.lightVY)) * 60 +
+        Math.abs(state.tiltX - targetX) + Math.abs(state.tiltY - targetY);
+      calm = motion > 0.02 ? 0 : calm + dt;
+      if (!visible || (!drifting && !pointer.inside && calm > 0.3)) return;
+      raf = requestAnimationFrame(tick);
+    }
+
+    function wake() {
+      if (raf || !alive) return;
+      calm = 0;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    }
+
+    function resize() {
+      var dpr = Math.min(global.devicePixelRatio || 1, 2);
+      var w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+      var h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      draw();
+      wake();
+    }
+
+    function load(src) {
+      if (!src || src === currentSrc) return;
+      currentSrc = src;
+      textureReady = false;
+      container.removeAttribute("data-holo-ready");
+      var image = new Image();
+      /* 同源/本地服务器下 canUse 正常；file:// 下不设 crossOrigin 避免污染 */
+      if (src.indexOf("http") === 0) image.crossOrigin = "anonymous";
+      image.decoding = "async";
+      image.onload = function () {
+        if (!alive) return;
+        try {
+          gl.bindTexture(gl.TEXTURE_2D, texture);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+          gl.generateMipmap(gl.TEXTURE_2D);
+          textureReady = true;
+          container.setAttribute("data-holo-ready", "");
+          draw();
+          wake();
+        } catch (e) { textureReady = false; }
+      };
+      image.src = src;
+    }
+
+    /* 指针跟随（挂在容器上） */
+    function track(e) {
+      var rect = container.getBoundingClientRect();
+      pointer.x = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+      pointer.y = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+      pointer.inside = true;
+      wake();
+    }
+    function leave() { pointer.inside = false; wake(); }
+    container.addEventListener("pointerenter", track);
+    container.addEventListener("pointermove", track);
+    container.addEventListener("pointerdown", track);
+    container.addEventListener("pointerleave", leave);
+    container.addEventListener("pointercancel", leave);
+
+    var ro = null, io = null;
+    if (global.ResizeObserver) {
+      ro = new ResizeObserver(resize);
+      ro.observe(canvas);
+    } else {
+      global.addEventListener("resize", resize);
+    }
+    if (global.IntersectionObserver) {
+      io = new IntersectionObserver(function (entries) {
+        visible = entries.some(function (en) { return en.isIntersecting; });
+        if (visible) wake();
+      });
+      io.observe(container);
+    }
+    resize();
+
+    function setPreset(name) {
+      var idx = PRESETS.indexOf(name);
+      if (idx >= 0) { settings.preset = idx; draw(); }
+    }
+
+    function nextPreset() {
+      settings.preset = (settings.preset + 1) % PRESETS.length;
+      draw();
+      return PRESETS[settings.preset];
+    }
+
+    return {
+      load: load,
+      wake: wake,
+      resize: resize,
+      setPreset: setPreset,
+      nextPreset: nextPreset,
+      supported: true,
+      get preset() { return PRESETS[settings.preset]; },
+      destroy: function () {
+        alive = false;
+        cancelAnimationFrame(raf);
+        container.removeEventListener("pointerenter", track);
+        container.removeEventListener("pointermove", track);
+        container.removeEventListener("pointerdown", track);
+        container.removeEventListener("pointerleave", leave);
+        container.removeEventListener("pointercancel", leave);
+        if (ro) ro.disconnect();
+        if (io) io.disconnect();
+        if (texture) gl.deleteTexture(texture);
+        if (buffer) gl.deleteBuffer(buffer);
+        if (program) gl.deleteProgram(program);
+        if (rotor.parentNode) rotor.parentNode.removeChild(rotor);
+        container.classList.remove("holo-card");
+      }
+    };
+  }
+
+  global.HoloCard = { mount: mount, PRESETS: PRESETS };
+})(window);
+
+</script>
+  <script src="js/main.js?v=gallery-order"></script>
+  <script src="assets/paper-plane/send-animation.js"></script>
+  <script src="js/contact-message.js?v=plane-on-send"></script>
+  <script src="js/hero-background.js?v=6"></script>
+  <script src="js/lunar-scene.js?v=azure9"></script>
+  <script src="js/lunar-arc.js?v=gold-half-saturation-3"></script>
+  <script src="js/entrance.js?v=cabin-home"></script>
+  <script src="js/arc-cursor.js?v=pointer-idle-fade"></script>
+<script>console.log('%c[环形轮播] v6.9 已加载 · 电弧光标 · H键换花纹','color:#b8f53d;background:#0b0b10;padding:4px 8px');</script>
+  <script src="js/knowledge-book.js?v=inline-video"></script>
+</body>
+</html>

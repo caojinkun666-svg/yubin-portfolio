@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>旧日涂鸦 · 交互场景</title>
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #fff; background: #151a1c; font: 15px system-ui, sans-serif; }
+    #stage {
+      position: absolute; inset: 0;
+      background: #151a1c url("../../assets/videos/ruins-poster.jpg") center / contain no-repeat;
+    }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; visibility: hidden; }
+    #stage.ready canvas { visibility: visible; }
+    #message {
+      position: absolute; inset: 0; display: grid; place-items: center; padding: 24px;
+      background: #11151874; text-align: center; pointer-events: none; text-shadow: 0 1px 6px #000;
+    }
+    #message[hidden] { display: none; }
+    nav { position: absolute; bottom: 12px; left: 12px; display: flex; gap: 8px; }
+    nav[hidden] { display: none; }
+    button {
+      min-height: 44px; padding: 0 13px; border: 1px solid #d8f3ed70;
+      border-radius: 10px; background: #142220df; color: #e6fcf3; font: inherit; cursor: pointer;
+    }
+    button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main id="stage" aria-label="旧日涂鸦三维场景"></main>
+  <div id="message" role="status">正在载入旧日涂鸦…</div>
+  <nav aria-label="场景控制" hidden>
+    <button type="button" id="reset">重置视角</button>
+    <button type="button" id="overview">查看全景</button>
+  </nav>
+  <script type="module" src="./viewer.js?v=lower-landing"></script>
+</body>
+</html>
